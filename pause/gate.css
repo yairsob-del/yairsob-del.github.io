@@ -1,0 +1,13 @@
+:root { color-scheme: light dark; --bg: #F5F5F0; --card: #FFF; --fg: #0F172A; --muted: #475569; --line: #7C8997; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0F172A; --card: #1A2540; --fg: #F5F5F0; --muted: #B4C0CF; --line: #7C8CA6; } }
+* { box-sizing: border-box; }
+body { margin: 0; min-block-size: 100dvh; padding: 4rem 1.5rem; background: var(--bg); color: var(--fg); font: 1.0625rem/1.5 system-ui, sans-serif; }
+form { display: grid; max-inline-size: 27rem; margin-inline: auto; }
+h1 { margin: 0 0 2rem; font-size: 2.125rem; line-height: 1.12; }
+label { margin-block-end: .5rem; }
+input, button { font: inherit; inline-size: 100%; border-radius: 1rem; }
+input { min-block-size: 3.5rem; padding-inline: 1rem; border: 1.5px solid var(--line); background: var(--card); color: inherit; font-variant-numeric: tabular-nums; }
+p { min-block-size: 1.5rem; margin: .5rem 0 1rem; color: var(--muted); }
+button { min-block-size: 4rem; border: 0; background: var(--fg); color: var(--bg); font-size: 1.25rem; font-weight: 700; touch-action: manipulation; }
+button:disabled { opacity: .6; }
+:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
