@@ -52,4 +52,15 @@ t('a missing fact is asked for, never passed',()=>{A.equal(state(space('inner',{
 t('sitting place: inner wall, away from the door, none without a marked inner wall',()=>{const r=space('inner');r.walls[1].side='out';r.opens=[{id:'d',wall:0,kind:'door',c:2,w:.9,sill:0,h:2}];const p=S.suggest(g,r);A(p);for(const x of S.position(g,r,p))A.equal(x.state,'ok',x.rule.id);A(S.position(g,r,{x:2,z:2.8}).some(x=>x.rule.test==='door'&&x.state==='no'));r.walls.forEach(w=>w.side=null);A.equal(S.suggest(g,r),null)});
 t('rules can change in the data file alone, and a broken file is refused',()=>{const c=JSON.parse(JSON.stringify(g));c.rules.push({...c.rules[0],id:'new',if:[],need:{fact:'floor',op:'max',value:1}});S.check(c);A.equal(S.assess(c,space('stairs')).list.find(x=>x.rule.id==='new').state,'no');for(const f of[x=>x.schema=2,x=>x.rules[0].source='zz',x=>x.rules[0].need.op='zz',x=>x.rules[0].text.he=''  ,x=>x.sources.g26.checked='']){const b=JSON.parse(JSON.stringify(g));f(b);A.throws(()=>S.check(b),/guidelines/)}});
 t('QA 10: the official engine never touches the directional layer, and no score exists',()=>{const s=fs.readFileSync(__dirname+'/safety.js','utf8').replace(/\/\*[\s\S]*?\*\//g,''),d=fs.readFileSync(__dirname+'/direction.js','utf8').replace(/\/\*[\s\S]*?\*\//g,'');A(!/direction|threat|Direction/i.test(s));A(!/Safety|guidelines/.test(d));A(!/score/i.test(s+d))});
+const C=require('./scan.js');
+t('scan rays land on the marked walls, floor and objects, and pass through glass',()=>{
+ const r=G.room([{x:0,z:0},{x:4,z:0},{x:4,z:3},{x:0,z:3}]),at={x:1,z:1.5};
+ const e=C.cast(r,at,1.4,{x:1,y:0,z:0});near(e.x,4);near(e.t,3);A.equal(e.on,'wall');A.equal(C.cast(r,at,1.4,{x:0,y:-1,z:0}).on,'floor');A.equal(C.cast(r,at,1.4,{x:0,y:1,z:0}).on,'ceiling');
+ r.opens=[{wall:1,kind:'window',c:1.5,w:1,sill:1,h:1}];A.equal(C.cast(r,at,1.4,{x:1,y:0,z:0}).on,'gap');r.opens[0].kind='door';A.equal(C.cast(r,at,1.4,{x:1,y:0,z:0}).on,'wall');
+ r.objs=[{x:3,z:1.5,w:1,d:1,h:2,base:0,rot:90}];const o=C.cast(r,at,1.4,{x:1,y:0,z:0});A.equal(o.on,'object');near(o.t,1.5)});
+t('scan saves, reloads, reports what is missing, and refuses damaged data',()=>{
+ const b=C.blank();A.equal(C.progress(b).share,0);for(const c of C.CELLS)if(c.x>0)C.set(b,c.k);const g=C.progress(b,90,0);A(g.share>.4&&g.share<.6,g.share);A(Math.abs(g.next.turn)>80);
+ A.deepEqual(C.unpack(C.pack(b)),b);A.equal(C.unpack('AAA'),null);A.equal(C.unpack('<'.repeat(2560)),null);
+ const r=G.room([{x:0,z:0},{x:4,z:0},{x:4,z:3},{x:0,z:3}]);r.scan={at:{x:2,z:1.5},eye:1.4,bits:C.pack(b)};const p=C.cloud(r);A(p.length>3000);A(p.every(q=>q.x>=2-1e-6&&q.x<=4+1e-6&&q.y>=-1e-6&&q.y<=2.6+1e-6));r.scan.at={x:9,z:9};A.equal(C.cloud(r).length,0);
+ for(const c of C.CELLS)C.set(b,c.k);A.equal(C.progress(b).share,1);A.equal(C.progress(b).next,null)});
 console.log(n+' checks passed');

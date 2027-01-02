@@ -1,6 +1,6 @@
 // node e2e.js [shots-folder] : drives the real pages in Chromium with simulated phone sensors. Needs Playwright and a server on :8123.
 'use strict';
-const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),shots=process.argv[2],URL_='http://localhost:8123/';
+const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),C=require('./scan.js'),shots=process.argv[2],URL_='http://localhost:8123/';
 (async()=>{
  const b=await chromium.launch({args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});let total=0;
  /* four independent parts, each with its own phone, run side by side */
@@ -17,6 +17,7 @@ const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),
  const sensors=async p=>p.evaluate(()=>{window.__s=setInterval(()=>{const e=new Event('deviceorientation');Object.assign(e,{alpha:0,beta:0,gamma:0,webkitCompassHeading:-1,webkitCompassAccuracy:-1});dispatchEvent(e)},40)});
  const quiet=p=>p.evaluate(()=>clearInterval(window.__s));
 
+ const sweep=async(p,axis)=>{for(const tilt of[-40,0,40])for(let y=0;y<360;y+=20){await turn(p,G.norm(y+axis),tilt);await p.waitForTimeout(220)}};
  const p=await fresh();
  if(which==='a'){
  await t('first start: example home, no data written',async()=>{await p.waitForSelector('.hero');await shot(p,'01-home');A.equal(await p.evaluate(()=>localStorage.length),0)});
@@ -59,9 +60,16 @@ const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),
   /* 4 x 3 room, standing at 1.5,1.2, room axis at 30 degrees true */
   const eye=1.4,at={x:1.5,z:1.2},aim=async(x,z,y=0)=>{const dx=x-at.x,dz=z-at.z;await turn(p,G.norm(G.angle(dx,dz)+30),Math.atan2(y-eye,Math.hypot(dx,dz))/G.RAD);await p.waitForSelector('#mark:not([disabled])');await p.waitForTimeout(60)};
   for(const[x,z]of[[0,0],[4,0],[4,3],[0,3]]){await aim(x,z);await p.click('#mark')}await shot(p,'15-corners',false);await act(p,'camclose');
-  await p.locator('[data-a="okind"][data-v="window"]').click();await aim(1,0,1);await p.click('#mark');await aim(2.2,0,2);await p.click('#mark');await shot(p,'16-openings',false);await act(p,'camsave');await shut(p);
+  await p.locator('[data-a="okind"][data-v="window"]').click();await aim(1,0,1);await p.click('#mark');await aim(2.2,0,2);await p.click('#mark');await shot(p,'16-openings',false);await act(p,'camscan');
+  A.equal(await p.locator('#done').evaluate(x=>x.value),0);await sweep(p,30);await shot(p,'33-scan',false);A.equal(await data(p),null,'nothing is saved before finishing');await act(p,'camsave');await p.waitForSelector('#v3');await shot(p,'34-cloud');
+  const sc=(await data(p)).rooms.at(-1).scan;A.deepEqual(sc.at,{x:0,z:0});A.equal(sc.bits.length,2560);A(C.progress(C.unpack(sc.bits)).share>=.8);
+
   const r=(await data(p)).rooms.at(-1);A(Math.abs(G.area(r)-12)<.01,'area '+G.area(r));const o=r.opens[0];for(const[v,w]of[[o.w,1.2],[o.sill,1],[o.h,1],[o.c,1.6]])A(Math.abs(v-w)<.02,v+' '+w);A(Math.abs(G.turn(G.wallBearing(r,0),30))<.1,'wall 1 faces '+G.wallBearing(r,0));A.equal(r.how,'camera');A.equal(r.sized,false);A.equal(r.walls[0].side,null);
   A.equal(await p.evaluate(()=>document.querySelectorAll('video').length),0)});
+ await t('scan points survive a reload, hide with their layer, and a saved room can be scanned again',async()=>{
+  await p.goto(URL_);await act(p,'go','[data-to="rooms"]');await p.locator('[data-to="room"]').first().click();await act(p,'tab','[data-v="3d"]');const pic=()=>p.evaluate(()=>document.querySelector('#v3').toDataURL().length),a=await pic();await act(p,'layer','[data-v="scan"]');const b=await pic();A(b<a*.9,a+' '+b);
+  const old=(await data(p)).rooms[0].scan;await act(p,'tab','[data-v="scan"]');await sensors(p);await act(p,'camgo');await p.waitForSelector('#next');await quiet(p);for(let i=0;i<30;i++)await turn(p,i*12,null);await p.waitForSelector('#next:not([disabled])');await act(p,'camnext');await p.waitForSelector('#done');
+  await turn(p,30,0);await p.waitForTimeout(700);const part=await p.locator('#done').evaluate(x=>x.value);A(part>0&&part<.4,'one direction only: '+part);await act(p,'camsave');await p.waitForSelector('#v3');const now=(await data(p)).rooms[0];A.notEqual(now.scan.bits,old.bits);A(G.inside(now.pts,now.scan.at));A.equal((await data(p)).rooms.length,1);await shot(p,'35-part')});
  await t('live camera view draws the plan at the right bearing',async()=>{
   await act(p,'tab','[data-v="live"]');await sensors(p);await act(p,'camgo');await p.waitForSelector('#next');await quiet(p);for(let i=0;i<30;i++)await turn(p,i*12,null);await p.waitForSelector('#next:not([disabled])');await act(p,'camnext');await turn(p,71,-5);await p.waitForTimeout(300);A((await p.locator('#read').innerText()).startsWith('71°'));await shot(p,'17-live',false);await p.locator('.cam [data-a="back"]').click();await p.waitForSelector('#tap,#v3')});
 
@@ -81,7 +89,7 @@ const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),
  await t('declined sensors lead to manual entry',async()=>{const q=await fresh();await q.evaluate(()=>{DeviceOrientationEvent.requestPermission=async()=>'denied'});await act(q,'go','[data-to="new"]');await act(q,'cam');await act(q,'camgo');await q.waitForSelector('[data-a="go"][data-to="new"]');await shot(q,'18-nosensor');await q.context().close()});
  await t('damaged saved data is set aside, and the app still opens',async()=>{const q=await fresh();await q.evaluate(()=>localStorage.setItem('safespace-v1','{oops'));await q.reload();await q.waitForSelector('.hero');A.equal(await q.evaluate(()=>localStorage.getItem('safespace-v1-damaged')),'{oops');await q.context().close()});
  await t('English, left to right, dark, small phone: no sideways scroll on any screen',async()=>{const q=await fresh({viewport:{width:320,height:640},colorScheme:'dark'});await q.evaluate(x=>localStorage.setItem('safespace-v1',x),JSON.stringify(sample()));await q.reload();
-  const wide=()=>q.evaluate(()=>document.documentElement.scrollWidth-innerWidth);A(await wide()<=0,'home');await shot(q,'30-en-home');for(const s of['new','rooms','plan','lab','set']){await act(q,'go',`[data-to="${s}"]`);A(await wide()<=0,s);await shot(q,'31-en-'+s);await q.goto(URL_)}await act(q,'em');A(await wide()<=0,'em');await shot(q,'32-en-em');A.equal(await q.evaluate(()=>document.documentElement.dir),'ltr');A(!/[א-ת]/.test(await q.locator('#app').innerText()),'Hebrew left in English');await q.context().close()});
+  const wide=()=>q.evaluate(()=>document.documentElement.scrollWidth-innerWidth);A(await wide()<=0,'home');await shot(q,'30-en-home');for(const s of['new','rooms','plan','lab','set']){await act(q,'go',`[data-to="${s}"]`);A(await wide()<=0,s);await shot(q,'31-en-'+s);await q.goto(URL_)}await q.evaluate(()=>{const s=JSON.parse(localStorage.getItem('safespace-v1')),b=Scan.blank();for(const c of Scan.CELLS)if(c.x<.5)Scan.set(b,c.k);s.rooms[0].scan={at:{x:1.2,z:1.5},eye:1.4,bits:Scan.pack(b)};localStorage.setItem('safespace-v1',JSON.stringify(s))});await q.goto(URL_);await act(q,'go','[data-to="rooms"]');await q.locator('[data-to="room"]').first().click();await act(q,'tab','[data-v="3d"]');A(await wide()<=0,'scan');await shot(q,'36-en-scan');await q.goto(URL_);await act(q,'em');A(await wide()<=0,'em');await shot(q,'32-en-em');A.equal(await q.evaluate(()=>document.documentElement.dir),'ltr');A(!/[א-ת]/.test(await q.locator('#app').innerText()),'Hebrew left in English');await q.context().close()});
  }total+=n;await p.context().close()};
  await Promise.all([...'abcd'].map(part));
  await b.close();console.log(total+' browser checks passed');

@@ -90,6 +90,11 @@ function view3d(cv,r,o){
   for(const g of fs.sort((a,b)=>b.z-a.z))face(g.p,soft,ink,1,1)}})}
  const stay=r.stay&&lay.stay?r.stay:null;if(stay)items.push({d:to(stay.x,.4,stay.z).d,draw:()=>{const p=to(stay.x,0,stay.z),q=to(stay.x,.9,stay.z);c.strokeStyle=green;c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();c.fillStyle=green;c.beginPath();c.arc(q.x,q.y,9,0,7);c.fill();c.fillStyle=page;c.beginPath();c.arc(q.x,q.y,3.5,0,7);c.fill()}});
  (o.pts||[]).forEach((p,i)=>items.push({d:to(p.x,.8,p.z).d,draw:()=>{const q=to(p.x,0,p.z),t=to(p.x,.8,p.z);c.strokeStyle=ink;c.lineWidth=1.5;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(t.x,t.y);c.stroke();c.fillStyle=page;c.beginPath();c.arc(t.x,t.y,10,0,7);c.fill();c.stroke();text(i+1,t,ink,13)}}));
+ const dots=r.scan&&lay.scan?Scan.cloud(r):[];
+ if(dots.length){const max=Math.max(...dots.map(p=>p.t)),l=matchMedia('(prefers-color-scheme:dark)').matches?64:42,s=Math.max(1.6,W/230*Math.sqrt(cam.zoom));
+  /* the ceiling and the walls nearest the viewer stay clear or faint, or they would hide the room */
+  const draw=p=>{const q=to(p.x,p.y,p.z);c.fillStyle=Scan.color(p.t,max,l);c.fillRect(q.x-s/2,q.y-s/2,s,s)},far=p=>{if(p.wall<0)return p.on==='floor';const n=Geo.out(r,p.wall),[a]=Geo.ends(r,p.wall);return(eye.x-a.x)*n.x+(eye.z-a.z)*n.z<=0},wall=p=>p.on==='wall'&&!far(p);
+  items.push({d:1e5,draw:()=>dots.filter(far).forEach(draw)});front.unshift({d:0,draw:()=>{dots.filter(p=>p.on==='object').forEach(draw);c.globalAlpha=.2;dots.filter(wall).forEach(draw);c.globalAlpha=1}})}
  items.sort((a,b)=>b.d-a.d).concat(front).forEach(i=>i.draw());
  if(map){const a=map.dir.from-r.north.axis,arrow=(p,q,dash)=>{const t=Math.atan2(q.y-p.y,q.x-p.x);c.strokeStyle=c.fillStyle=amber;c.lineWidth=3;c.setLineDash(dash?[8,6]:[]);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(q.x+Math.cos(t)*6,q.y+Math.sin(t)*6);for(const s of[2.5,-2.5])c.lineTo(q.x+Math.cos(t+s)*11,q.y+Math.sin(t+s)*11);c.fill()};
   if(lay.from){arrow(ring(a,R*1.3),ring(a,R*.98));text(L('מקור','From'),ring(a,R*1.42),amber,13)}

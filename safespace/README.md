@@ -10,6 +10,7 @@ It is not a Home Front Command app, is not approved by it, sends no alerts, and 
 - `direction.js` the experimental direction model. `threat(from)` is the only place that turns a source bearing into a travel heading.
 - `safety.js` the official engine. It reads `guidelines.json` and never uses the direction model.
 - `guidelines.json` every rule with its quote, source and date. Update guidance here, not in code.
+- `scan.js` the LiDAR-style scan. It stores which directions the camera faced, and works out the points from the marked walls and objects. It measures no depth.
 - `measure.js` sensors and camera. `ui.js` drawings. `app.js` screens and saved data. `sw.js` offline copy.
 
 ## Rules to keep
