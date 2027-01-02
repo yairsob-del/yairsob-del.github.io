@@ -1,5 +1,8 @@
 // Raise V on every release: the phone then downloads all files together, never a mix.
-const V='safespace-3',FILES=['./','index.html','style.css','geo.js','direction.js','safety.js','scan.js','ui.js','measure.js','app.js','guidelines.json','manifest.webmanifest','fonts/he.woff2','fonts/latin.woff2','icon-180.png','icon-192.png','icon-512.png'];
+const V='safespace-4',BRAIN='safespace-ai-1',FILES=['./','index.html','style.css','geo.js','direction.js','safety.js','scan.js','see.js','ui.js','measure.js','app.js','guidelines.json','manifest.webmanifest','fonts/he.woff2','fonts/latin.woff2','icon-180.png','icon-192.png','icon-512.png'];
+/* The picture model is large and changes rarely, so it has its own store. Raise BRAIN only when a file in ai/ changes. */
+const AI=['worker.js','model.json','group1-shard1of2.bin','group1-shard2of2.bin','tf-core.min.js','tf-converter.min.js','tf-backend-webgl.min.js','tf-backend-wasm.min.js','tfjs-backend-wasm.wasm','tfjs-backend-wasm-simd.wasm'].map(f=>'ai/'+f);
+const learn=()=>caches.open(BRAIN).then(async c=>{for(const f of AI)if(!await c.match(f))await c.add(new Request(f,{cache:'reload'}))}).catch(()=>{});
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>skipWaiting())));
-addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('safespace-')&&x!==V).map(x=>caches.delete(x)))).then(()=>clients.claim())));
-addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.url.startsWith(registration.scope))e.respondWith(caches.open(V).then(async c=>await c.match(e.request,{ignoreSearch:true})||fetch(e.request)))});
+addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith('safespace-')&&x!==V&&x!==BRAIN).map(x=>caches.delete(x)))).then(()=>clients.claim()).then(()=>{learn()})));
+addEventListener('fetch',e=>{if(e.request.method==='GET'&&e.request.url.startsWith(registration.scope))e.respondWith(caches.open(e.request.url.startsWith(registration.scope+'ai/')?BRAIN:V).then(async c=>{const hit=await c.match(e.request,{ignoreSearch:true});if(hit)return hit;const r=await fetch(e.request);if(r.ok&&e.request.url.startsWith(registration.scope+'ai/'))c.put(e.request,r.clone()).catch(()=>{});return r}))});

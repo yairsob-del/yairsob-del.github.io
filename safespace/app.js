@@ -51,14 +51,14 @@ addEventListener('storage',e=>{
 let guide=null;const ready=fetch('guidelines.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(g=>{guide=Safety.check(g)}).catch(()=>{});
 
 /* ---------- screen state ---------- */
-const U={at:'home',id:null,tab:'plan',lay:{walls:1,opens:1,objs:1,map:0,from:0,to:0,roles:0,stay:1,scan:1},cam:{yaw:.6,pitch:.75,zoom:1},pt:null,pts:[],undo:[],which:'a',pair:false,em:'home',drag:null,c:null};
+const U={at:'look',l:null,id:null,tab:'plan',lay:{walls:1,opens:1,objs:1,map:0,from:0,to:0,roles:0,stay:1,scan:1},cam:{yaw:.6,pitch:.75,zoom:1},pt:null,pts:[],undo:[],which:'a',pair:false,em:'home',drag:null,c:null};
 const room=(id=U.id)=>S.rooms.find(r=>r.id===id),name=r=>r.name||KINDS()[r.facts.kind]||L('חדר ללא שם','Unnamed room');
 let hush;function toast(t,ms=2600){if(failed){t=L('השמירה בטלפון נכשלה. כדאי לייצא גיבוי במסך ההגדרות','Saving on this phone failed. Export a backup in Settings');ms=6000}$('#toast').textContent=t;clearTimeout(hush);hush=setTimeout(()=>$('#toast').textContent='',ms)}
 function go(at,id,replace){if(id!==undefined){if(id!==U.id)U.undo=[];U.id=id}U.at=at;U.pt=null;U.pts=[];U.pair=false;if(!replace)history.pushState({at,id:U.id},'');draw();scrollTo(0,0)}
-let leaving=0;
+let leaving=0;const ROOT=new URLSearchParams(location.search).has('tools')?'home':'look'; /* ?tools opens the plans and manual tools first */
 addEventListener('popstate',e=>{
  leaving=0;if(sheet.open)sheet.close();if(rescue())return toast(L('החדר נשמר','Room saved'));
- leaveCam();U.at=e.state?.at||'home';const id=e.state?.id??null;if(id!==U.id)U.undo=[];U.id=id;if(U.at==='cam')U.at=U.id?'room':'home';if(['room','edit'].includes(U.at)&&!room())U.at='rooms';U.pt=null;U.pts=[];draw()});
+ leaveCam();U.at=e.state?.at||ROOT;const id=e.state?.id??null;if(id!==U.id)U.undo=[];U.id=id;if(U.at==='cam')U.at=U.id?'room':'home';if(['room','edit'].includes(U.at)&&!room())U.at='rooms';U.pt=null;U.pts=[];draw()});
 const head=(t,x='')=>`<header><button class="ic" data-a="back" aria-label="${L('חזרה','Back')}">${icon('back','flipx')}</button><h1>${esc(t)}</h1>${x}</header>`;
 const btn=(a,t,c='',d='')=>`<button class="b ${c}" data-a="${a}" ${d}>${t}</button>`;
 const seg=(o,path,val,opts,c='')=>`<div class="seg ${c}" role="group">${opts.map(([v,t])=>`<button type="button" data-a="seg" data-o="${o}" data-p="${path}" data-v='${JSON.stringify(v)}' aria-pressed="${v===val}">${t}</button>`).join('')}</div>`;
@@ -84,7 +84,7 @@ home(){
  ${plan(r||demo,{field:1,label:r?L('המרחב שנבחר','The chosen space'):L('דוגמה לתוכנית חדר','Example room plan')})}
  <p>${r?L('בהתרעה נכנסים אל','On an alert, go to'):L('דוגמה. עוד לא נבחר מרחב בבית','Example. No space chosen yet')}</p><p class="to">${r?esc(name(r)):L('לאן נכנסים בהתרעה?','Where do you go on an alert?')}</p>${r?.route.sec!=null?`<p class="num">${L(`${r.route.sec} שניות במסלול שמדדת`,`${r.route.sec} seconds on the route you timed`)}</p>`:''}
  <button class="b wide" data-a="em">${icon('em')}${L('מצב חירום','Emergency mode')}</button></div>
- <ul class="nav">${[['new','scan',L('מדידת חדר','Scan my room'),L('במצלמה או לפי מידות','With the camera or by size')],['rooms','rooms',L('המרחבים שלי','My safe spaces'),S.rooms.length?L(`${S.rooms.length} נשמרו בטלפון`,`${S.rooms.length} saved on this phone`):L('עוד אין חדרים','No rooms yet')],['plan','plan',L('תוכנית המיגון','My protection plan'),L('סדר העדיפות לפי ההנחיות','Order of spaces by official guidance')],['lab','dir',L('ניתוח כיווני','Directional analysis'),L('ניסיוני: איך כיוון האיום משנה את המפה','Experimental: how threat direction changes the map')],['set','set',L('הגדרות','Settings'),L('שפה, גיבוי ומחיקה','Language, backup and deletion')]].map(([to,i,t,d])=>`<li class="${to==='lab'?'exp':''}"><button data-a="go" data-to="${to}">${icon(i)}<span><b>${t}</b><small>${d}</small></span>${icon('go','flipx')}</button></li>`).join('')}</ul>
+ <ul class="nav">${[['look','scan',L('סריקה במצלמה','Camera scan'),L('זיהוי המקום ואיפה לשבת','Recognises the place and where to sit')],['new','pen',L('מדידה ידנית','Measure by hand'),L('סימון פינות או הזנת מידות','Mark corners or enter sizes')],['rooms','rooms',L('המרחבים שלי','My safe spaces'),S.rooms.length?L(`${S.rooms.length} נשמרו בטלפון`,`${S.rooms.length} saved on this phone`):L('עוד אין חדרים','No rooms yet')],['plan','plan',L('תוכנית המיגון','My protection plan'),L('סדר העדיפות לפי ההנחיות','Order of spaces by official guidance')],['lab','dir',L('ניתוח כיווני','Directional analysis'),L('ניסיוני: איך כיוון האיום משנה את המפה','Experimental: how threat direction changes the map')],['set','set',L('הגדרות','Settings'),L('שפה, גיבוי ומחיקה','Language, backup and deletion')]].map(([to,i,t,d])=>`<li class="${to==='lab'?'exp':''}"><button data-a="go" data-to="${to}">${icon(i)}<span><b>${t}</b><small>${d}</small></span>${icon('go','flipx')}</button></li>`).join('')}</ul>
  ${inst?`<section><h2>${L('להוסיף למסך הבית','Add to the Home Screen')}</h2><p>${L('ב-Safari: כפתור השיתוף ואז "הוספה למסך הבית". כך האפליקציה נפתחת גם בלי אינטרנט והחדרים נשמרים לאורך זמן. כדאי להוסיף לפני שמזינים חדרים: מה שהוזן ב-Safari עובר רק דרך גיבוי בהגדרות.','In Safari: the Share button, then "Add to Home Screen". The app then opens offline and keeps your rooms. Do it before entering rooms: what you entered in Safari moves only through a backup in Settings.')}</p></section>`:''}
  <p class="dim">${L('כלי אישי להכנה. לא אפליקציה של פיקוד העורף, לא נבדק על ידו ולא שולח התרעות.','A personal preparation tool. Not a Home Front Command app, not reviewed by it, and it sends no alerts.')}</p>`;
 },
@@ -162,12 +162,12 @@ em(){
 },
 set(){
  return head(L('הגדרות','Settings'))+`<section><h2>${L('שפה','Language')}</h2><div class="seg" role="group"><button data-a="lang" data-v="he" aria-pressed="${LANG==='he'}">עברית</button><button data-a="lang" data-v="en" aria-pressed="${LANG==='en'}">English</button></div></section>
- <section><h2>${L('הנתונים שלך','Your data')}</h2><p>${L('החדרים, התוכנית והמיקום נשמרים רק בטלפון הזה. שום דבר לא נשלח לשרת. המצלמה לא מצלמת ולא מקליטה.','Rooms, plan and location stay on this phone only. Nothing is sent to a server. The camera takes no pictures and records nothing.')}</p><p class="dim">${L('ההגנה על הנתונים היא הנעילה של הטלפון. מחיקת האפליקציה ממסך הבית או ניקוי נתוני Safari מוחקים גם אותם, ולכן כדאי לשמור גיבוי. קובץ הגיבוי אינו מוצפן.','Your phone lock protects the data. Removing the app or clearing Safari data deletes it, so keep a backup. The backup file is not encrypted.')}</p>
+ <section><h2>${L('הנתונים שלך','Your data')}</h2><p>${L('החדרים, התוכנית והמיקום נשמרים רק בטלפון הזה. שום דבר לא נשלח לשרת. תמונות מהמצלמה נבדקות בטלפון ונמחקות מיד.','Rooms, plan and location stay on this phone only. Nothing is sent to a server. Camera pictures are checked on the phone and dropped at once.')}</p><p class="dim">${L('ההגנה על הנתונים היא הנעילה של הטלפון. מחיקת האפליקציה ממסך הבית או ניקוי נתוני Safari מוחקים גם אותם, ולכן כדאי לשמור גיבוי. קובץ הגיבוי אינו מוצפן.','Your phone lock protects the data. Removing the app or clearing Safari data deletes it, so keep a backup. The backup file is not encrypted.')}</p>
  <div class="row">${btn('export',L('ייצוא גיבוי','Export a backup'))}<label class="b">${L('טעינת גיבוי','Load a backup')}<input type="file" id="imp" accept=".json,application/json" style="position:absolute;opacity:0;width:1px;height:1px"></label></div><div id="out"></div></section>
  <section>${btn('wipe',L('מחיקת כל הנתונים','Delete all data'),'wide warn')}</section>
  <section><h2>${L('מה האפליקציה לא עושה','What this app does not do')}</h2><p>${L('היא לא שולחת התרעות, לא בודקת חוזק של קירות ולא קובעת שמקום בטוח. היא לא אושרה על ידי פיקוד העורף, ומומחה מיגון עוד לא בדק אותה.','It sends no alerts, does not test wall strength and does not certify any place as safe. It is not approved by the Home Front Command, and no protection expert has reviewed it yet.')}</p>${guide?`<p class="dim">${L('מאגר הנחיות','Guidance file')}: <bdi>${esc(guide.version)}</bdi></p>`:''}</section>`;
 },
-cam(){return camView()}
+cam(){return camView()},look(){return lookView()}
 };
 const homeCity=()=>S.home&&Object.keys(Direction.HOMES).find(k=>Direction.HOMES[k][0]===S.home[0]&&Direction.HOMES[k][1]===S.home[1])||null;
 const dirs=m=>`<dl class="num" style="margin-block:12px"><dt>${L('מגיע מ','Comes from')}</dt><dd><span id="dfrom">${deg(m.dir.from)}, ${compassWord(m.dir.from)}</span></dd><dt>${L('נע אל','Travels toward')}</dt><dd><span id="dto">${deg(m.dir.to)}, ${compassWord(m.dir.to)}</span></dd><dt>${L('מניפה שנבדקה','Fan checked')}</dt><dd>±${Math.round(m.half)}°</dd></dl>`;
@@ -203,7 +203,7 @@ function rescue(){
 }
 /* A call, a locked screen or another app. The phone may start a new yaw frame afterwards, so corners from before are dropped. */
 function cut(){
- if(U.at!=='cam')return;if(rescue())return toast(L('המדידה נקטעה. החדר נשמר','The measurement was interrupted. The room was saved'),5000);
+ if(U.at==='look')return lookCut();if(U.at!=='cam')return;if(rescue())return toast(L('המדידה נקטעה. החדר נשמר','The measurement was interrupted. The room was saved'),5000);
  const c=U.c,had=c.pts.length;leaveCam();Object.assign(c,{step:'start',pts:[],miss:[],p1:null,now:null});draw();if(had)toast(L('המדידה נקטעה. מסמנים את הפינות מההתחלה','The measurement was interrupted. Mark the corners again'),5000);
 }
 Cam.lost=cut;
@@ -216,8 +216,7 @@ async function camGo(){
  if(!v){leaveCam();c.step='none';return draw()}
  cancelAnimationFrame(U.raf);tick();
 }
-/* Moving between steps must keep the running picture, so the video element is carried over. */
-function camStep(step){const v=$('.cam video');U.c.step=step;draw();if(v){const n=$('.cam video');n.replaceWith(v);v.play?.().catch(()=>{})}}
+function camStep(step){U.c.step=step;draw()}
 function tick(){
  if(U.at!=='cam')return;U.raf=requestAnimationFrame(tick);
  const c=U.c,a=Sense.att,t=$('#read');if(!a||!t)return;
@@ -269,6 +268,148 @@ function sweep(x,W,H,view,scr,yaw,pitch,t,r){
 }
 function scanStart(){const c=U.c,r=c.room||room();c.bits=Scan.blank();c.born=[];c.hits=[];c.told=0;c.last=performance.now();c.max=Math.max(2,...r.pts.map(p=>Geo.dist(p,c.at)));camStep('scan')}
 
+/* ---------- the main screen: open the camera, turn around, get one place to sit ---------- */
+const looking=()=>({step:'start',eye:1.4,seen:See.blank(),bits:Scan.blank(),born:[],far:[],names:[],sl:[],kind:null,pick:null,room:null,things:[],corners:[],part:[],h:2.5,seat:null,poses:{},sent:0,wait:false,t0:0,frames:0,dark:0,why:null,model:false,hud:0});
+let brain=null,brainState='load';
+function mind(){
+ if(brain)return;brainState='load';
+ try{brain=new Worker('ai/worker.js')}catch{brainState='failed';return}
+ const lost=()=>{brainState='failed';brain?.terminate();brain=null;if(U.at==='look'&&U.l.step==='scan'){leaveCam();U.l.step='none';U.l.why='ai';draw()}};
+ brain.onerror=lost;
+ brain.onmessage=({data:d})=>{if(d.failed)return lost();if(d.ready){brainState='ready';return}
+  const l=U.l,p=l?.poses[d.id];if(!p)return;delete l.poses[d.id];l.wait=false;if(l.step!=='scan')return;
+  const now=performance.now();for(const k of See.add(l.seen,d.map,p,p.w,p.h,p.f)){Scan.set(l.bits,k);l.born[k]=now+Math.random()*450}l.frames++;learnt(l)};
+}
+/* Everything the scan shows is worked out again from all pictures so far. */
+function learnt(l){
+ const g=Sense.aligner?.result,sl=See.slices(l.seen,l.eye),W=See.walls(l.seen,l.eye,sl),t=See.depth(l.seen,l.eye,sl,W);l.sl=sl;
+ for(const c of See.CELL)l.far[c.k]=l.seen.n[c.k]?t(c):null;
+ l.kind=See.kind(l.seen);l.things=See.things(l.seen,l.eye,sl);l.room=See.room(l.seen,l.eye,g?{axis:g.offset,acc:g.acc,how:'compass'}:null);
+ if(l.room)See.boxes(l.room,l.things,l.eye);l.part=l.room?[]:See.partial(W);l.h=W.h||2.5;l.corners=l.room?See.turns(l.room):l.part.flatMap(p=>p.filter((q,i)=>i&&i<p.length-1&&See.bend(p[i-1],q,p[i+1])));
+}
+async function lookGo(tap){
+ const l=U.l;l.tried=true;const v=$('.cam video');if(U.at!=='look'||!v||l.step==='scan')return;
+ mind();const go=l.go=(l.go||0)+1,motion=Sense.start();
+ l.pic??=Cam.start(v).then(ok=>{if(!ok)l.pic=null;return ok});const[m,c]=await Promise.all([motion,l.pic]);
+ if(l.go!==go)return;if(U.at!=='look'||U.l!==l)return;
+ if(m&&c&&brainState==='failed'){leaveCam();l.pic=null;l.step='none';l.why='ai';return draw()}
+ if(m&&c){Object.assign(l,{step:'scan',t0:Date.now(),wait:false,poses:{}});draw();cancelAnimationFrame(U.raf);return lookTick()}
+ if(!tap)return; /* iPhone gives motion only after a tap, so the start button stays */
+ leaveCam();l.pic=null;l.step='none';l.why=c?'motion':'camera';draw();
+}
+function lookCut(){
+ const l=U.l;if(!l||['start','none'].includes(l.step))return leaveCam(),l&&(l.pic=null);
+ leaveCam();if(l.step==='done'){l.live=false;l.model=true}else{U.l=looking();toast(L('הסריקה נקטעה. מתחילים מחדש','The scan was interrupted. Starting again'),4000)}draw();
+}
+const THREAT=()=>({s:{...(S.a.kind==='iran'?S.a:SCEN),unc:Math.min(60,S.a.unc+(S.home?0:10))},home:S.home||Direction.HOMES.telaviv});
+const lookKind=l=>l.pick||(l.kind.sure?l.kind.kind:null);
+function lookSeat(l){
+ const k=lookKind(l);l.seat=null;if(l.room)l.room.facts.kind=['out','wet'].includes(k)?null:k;
+ if(k==='stairs')l.seat=See.steps(l.seen,l.eye);else if(k&&!['out','wet'].includes(k)&&guide)l.seat=See.seat(guide,l.seen,l.room,l.eye,THREAT());
+ if(l.room)l.room.scan={at:{x:0,z:0},eye:l.eye,bits:Scan.pack(l.bits)};
+ if(l.room)l.room.stay=l.seat&&Geo.inside(l.room.pts,l.seat)?{x:l.seat.x,z:l.seat.z}:null;
+}
+function lookEnd(){const l=U.l;if(!l.frames)return;learnt(l);l.step='done';l.live=true;l.model=false;lookSeat(l);draw();navigator.vibrate?.(60)}
+function lookView(){
+ const l=U.l,bar=(t,x='')=>`<div class="bar"><button class="ic" data-a="go" data-to="home" aria-label="${L('תפריט','Menu')}">${icon('rooms')}</button><p>${t}</p>${x}<button class="b sos" data-a="em">${icon('em')}${L('חירום','Emergency')}</button></div>`,shell=(b,mid,p,c='')=>`<div class="cam look ${c}"><video playsinline muted autoplay></video>${mid}${b}<div class="panel">${p}</div></div>`;
+ if(l.step==='start')return shell(bar('<b><bdi>SafeSpace</bdi></b>'),'',`<h1>${L('סורקים את המקום','Scan this place')}</h1><p>${L('עומדים במקום ומסתובבים לאט. בסוף מופיע איפה לשבת.','Stand still and turn slowly. At the end you see where to sit.')}</p>${btn('lookgo',L('התחלה','Start'),'go wide')}<p class="dim">${L('הזיהוי רץ על הטלפון. התמונות לא נשמרות ולא נשלחות. בזמן התרעה לא סורקים, נכנסים למרחב מוגן.','Recognition runs on the phone. Pictures are not saved or sent. Do not scan during an alert: go to a protected space.')}</p>`);
+ if(l.step==='none')return shell(bar(''),'',`<h1>${l.why==='ai'?L('הזיהוי לא נטען','Recognition did not load'):l.why==='camera'?L('אין גישה למצלמה','No camera access'):L('אין גישה לחיישן התנועה','No motion access')}</h1><p>${l.why==='ai'?L('בפעם הראשונה צריך אינטרנט כדי להוריד את הזיהוי, כ-7 מגה. אחר כך הוא עובד גם בלי רשת.','The first time needs internet to download recognition, about 7 MB. After that it works offline.'):L('כדי לסרוק צריך לאשר גישה. אם האישור נדחה, סוגרים את האפליקציה, פותחים שוב ומאשרים.','Scanning needs access. If it was declined, close the app, open it again and allow it.')}</p>${btn('lookgo',L('ניסיון נוסף','Try again'),'go wide')}`);
+ if(l.step==='scan')return shell(bar('<span id="kind"></span>'),'<canvas id="ov" aria-hidden="true"></canvas><canvas class="mini map" id="mini3" aria-hidden="true"></canvas>',`<p class="read" id="read">&nbsp;</p><progress id="done" max="1" value="0" aria-label="${L('כמה נסרק','Scanned so far')}"></progress><p class="dim num" id="count">&nbsp;</p>${btn('lookend',L('מספיק, איפה לשבת?','Enough, where do I sit?'),'wide','id="fin" disabled')}`);
+ return shell(bar('<span id="kind"></span>'),l.model?`<canvas id="model" tabindex="0" role="img" aria-label="${L('מודל תלת-ממדי של המקום','3D model of the place')}"></canvas>`:'<canvas id="ov" aria-hidden="true"></canvas>',lookCard(l),l.model?'ans deep':'ans');
+}
+/* One answer. Official lines first in green; what the direction changed is separate and marked as experimental. */
+function lookCard(l){
+ const k=lookKind(l),KN={...KINDS(),wet:L('חדר רחצה','Bathroom'),out:L('מחוץ לבית','Outdoors')},rule=id=>guide?.rules.find(r=>r.id===id),line=(s,x,more='')=>`<li class="${s}">${icon(s)}<span>${esc(x.text[LANG])}${more}${x.source?src(x):''}</span></li>`;
+ const kinds=`<div class="chips">${['stairs','mamad','shared','inner','plain','wet'].map(q=>`<button data-a="lookkind" data-v="${q}" aria-pressed="${k===q}">${KN[q]}</button>`).join('')}</div>`;
+ const foot=`<div class="row">${l.live?btn('lookmodel',l.model?L('חזרה למצלמה','Back to the camera'):L('מודל תלת-ממדי','3D model')):''}${btn('lookagain',L('סריקה חדשה','New scan'))}</div>${l.room&&k&&!['out','wet'].includes(k)?btn('looksave',L('שמירה למצב חירום','Save for Emergency mode'),'wide'):''}`;
+ if(!k)return`<h1>${L('מה המקום הזה?','What is this place?')}</h1><p>${L('הזיהוי לא בטוח. נגיעה אחת ונמשיך.','Recognition is not sure. One tap and we go on.')}</p>${kinds}${foot}`;
+ if(!guide)return`<h1>${L('ההנחיות לא נטענו','The guidance did not load')}</h1><p>${L('בלי ההנחיות הרשמיות לא מוצגת המלצה.','No suggestion is shown without the official guidance.')}</p>${foot}`;
+ const seat=l.seat,win=See.shareOf(l.seen,See.SET.window)>=.01,off=[],act=guide.actions.filter(a=>a.kinds.includes(k));let t,sub='';
+ if(k==='out'){t=L('לא כאן. להיכנס לבניין','Not here. Go inside');off.push(line('ok',guide.away.find(a=>a.where==='out')))}
+ else if(k==='wet'){t=L('לא כאן','Not here');off.push(line('no',rule('inner-wet')));sub=L('עדיף ממ״ד, מקלט, חדר מדרגות פנימי או חדר פנימי אחר.','A mamad, a shelter, an inner stairwell or another inner room is better.')}
+ else{
+  t=!seat?L('לא נמצאה כאן נקודה מתאימה','No suitable spot was found here'):k==='stairs'?L('לשבת על המדרגות, בנקודה המסומנת','Sit on the stairs, at the marked spot'):L('לשבת על הרצפה, בנקודה המסומנת','Sit on the floor, at the marked spot');
+  if(k==='stairs'){off.push(line('ok',act.find(a=>a.id==='a-stairs')));if(win)off.push(line('no',rule('stairs-windows'),` <b>${L('(נראה חלון. עדיף מקום אחר אם יש קרוב)','(a window was seen. Another place nearby is better)')}</b>`));for(const id of['stairs-entrance','stairs-high','stairs-low'])off.push(line('ask',rule(id)))}
+  else{if(k==='plain')off.push(line('ask',guide.order.find(o=>o.kinds.includes('plain')),`. <b>${L('ממ״ד, מקלט או חדר מדרגות פנימי עדיפים.','A mamad, shelter or inner stairwell is better.')}</b>`));
+   for(const a of act.filter(a=>a.id!=='a-stay'))off.push(line('ok',a));if(['inner','plain'].includes(k)){off.push(line('ask',rule('inner-shatter')));off.push(line('ask',rule('light')))}}
+ }
+ const d=seat?.dir,north=l.room?.north,from=Direction.resolve(THREAT().s,THREAT().home).from;
+ const exp=!seat?'':`<div class="exper"><h2>${L('כיוון מאיראן, ניסיוני','Direction from Iran, experimental')}</h2><p>${k==='stairs'?L(`הכיוון המשוער הוא ${deg(from)}, ${compassWord(from)}. בחדר מדרגות הבחירה היא לפי ההנחיות והמרחק מחלונות בלבד.`,`The assumed direction is ${deg(from)}, ${compassWord(from)}. In a stairwell the choice uses only the guidance and the distance from windows.`):!north||!d?L('המצפן לא נקלט, ולכן הכיוון לא השפיע על הבחירה.','There was no compass reading, so the direction did not affect the choice.'):`${L(`הכיוון המשוער הוא ${deg(d.from)}, ${compassWord(d.from)}.`,`The assumed direction is ${deg(d.from)}, ${compassWord(d.from)}.`)} ${seat.cat==='wall'?L('בנקודה הזאת קווים ישרים מהכיוון הזה פוגשים קיר או תקרה, ולא חלון שזוהה.','At this spot straight lines from that direction meet a wall or ceiling, not a window that was found.'):seat.cat==='open'?L('גם בנקודה הזאת קו ישר מהכיוון הזה עובר דרך חלון שזוהה. לא נמצאה כאן טובה ממנה.','Even at this spot a straight line from that direction passes a window that was found. None better was found here.'):L('חלק מהכיוון לא נסרק, ולכן התשובה חלקית.','Part of that direction was not scanned, so the answer is partial.')}`}</p><p>${L('חישוב קווים בלבד. הוא לא מוכיח שהמקום בטוח.','Straight lines only. It does not prove that the place is safe.')}</p></div>`;
+ return`<h1>${t}</h1><p class="read" id="read"></p>${sub?`<p>${sub}</p>`:''}<details><summary>${l.pick?L('סומן','Marked'):L('זוהה','Recognised')}: ${esc(KN[k])}. ${L('זה ממ״ד או מקום אחר?','Is it a mamad or another place?')}</summary><p class="dim">${L('ממ״ד או מקלט אי אפשר לזהות מתמונה. אם זה ממ״ד, לסמן כאן.','A mamad or shelter cannot be recognised from a picture. If this is one, mark it here.')}</p>${kinds}</details>
+ <ul class="find">${off.join('')}</ul>${exp}<p class="dim">${L('המידות משוערות מהמצלמה. כלי אישי להכנה, לא אפליקציה של פיקוד העורף.','Sizes are estimated from the camera. A personal preparation tool, not a Home Front Command app.')}</p>${foot}`;
+}
+/* take one picture for recognition, with the phone's position at that moment */
+const shot=document.createElement('canvas'),shotX=shot.getContext('2d',{willReadFrequently:true});
+function glimpse(l,v,a){
+ const k=513/Math.max(v.videoWidth,v.videoHeight),w=Math.round(v.videoWidth*k),h=Math.round(v.videoHeight*k);if(shot.width!==w||shot.height!==h){shot.width=w;shot.height=h}
+ shotX.drawImage(v,0,0,w,h);const d=shotX.getImageData(0,0,w,h).data;let sum=0,n=0;for(let i=1;i<d.length;i+=4004){sum+=d[i];n++}l.dark=sum/n<22?l.dark+1:0;
+ const id=++l.sent;l.poses[id]={...Geo.upright(a,screen.orientation?.angle??window.orientation??0),w,h,f:513/2/Math.tan(66/2*Geo.RAD)};l.wait=true;brain.postMessage({id,w,h,buf:d.buffer},[d.buffer]);
+}
+function lookTick(){
+ if(U.at!=='look')return;const l=U.l;if(!['scan','done'].includes(l.step)||l.step==='done'&&!l.live)return;U.raf=requestAnimationFrame(lookTick);
+ const v=$('.cam video'),a=Sense.att,t=$('#read'),now=performance.now();if(!a||!v)return;
+ const old=Date.now()-Sense.seen>1500;
+ if(l.step==='scan'&&!old&&brainState==='ready'&&!l.wait&&v.videoWidth&&brain)glimpse(l,v,a);
+ if(!l.model)lookDraw(l,v,a,now);
+ if(now-l.hud<160)return;l.hud=now;const yaw=Geo.yawOf(a.back),K=$('#kind'),k=l.step==='done'?lookKind(l):l.kind?.kind;if(K)K.textContent=k?`${L('מזהה','Seeing')}: ${({...KINDS(),wet:L('חדר רחצה','Bathroom'),out:L('חוץ','Outdoors')})[k]}`:'';
+ if(l.step==='done'){if(t&&l.seat&&!l.model){const q=Geo.turn(Geo.angle(l.seat.x,l.seat.z),yaw);t.textContent=Math.abs(q)<14?L(`הנקודה לפניך, בערך ${m1(Geo.len(l.seat))} מ׳`,`The spot is ahead, about ${m1(Geo.len(l.seat))} m`):q>0?L(`לפנות ימינה ${Math.round(q)}°`,`Turn right ${Math.round(q)}°`):L(`לפנות שמאלה ${Math.round(-q)}°`,`Turn left ${Math.round(-q)}°`)}return}
+ const c=See.cover(l.seen,yaw),north=Sense.aligner?.result,sec=(Date.now()-l.t0)/1000,n=l.born.reduce(s=>s+1,0);
+ $('#done').value=c.share;$('#fin').disabled=c.share<.2;
+ t.textContent=old?L('החיישן הפסיק להגיב. להזיז מעט את הטלפון','The motion sensor stopped. Move the phone a little'):brainState!=='ready'?L('טוען זיהוי...','Loading recognition...'):l.dark>4?L('חשוך מדי. להדליק אור','Too dark. Turn on a light'):!north&&sec<12?L('לכוון את המצלמה לרצפה ולהסתובב לאט','Point the camera at the floor and turn slowly'):Geo.pitchOf(a.back)<-50?L('להרים את הטלפון אל הקירות','Raise the phone to the walls'):c.turn==null?L('מסיים...','Finishing...'):c.turn>0?L('להסתובב לאט ימינה','Turn slowly to the right'):L('להסתובב לאט שמאלה','Turn slowly to the left');
+ $('#count').textContent=L(`${n.toLocaleString('en')} נקודות, ${l.things.length} גופים, ${l.corners.length} פינות${l.room?`, כ-${Math.round(Geo.area(l.room))} מ״ר`:''}`,`${n.toLocaleString('en')} points, ${l.things.length} objects, ${l.corners.length} corners${l.room?`, about ${Math.round(Geo.area(l.room))} m²`:''}`);
+ cloud($('#mini3'),l,yaw);if(c.share>=.97&&(l.frames>=12))lookEnd();
+}
+/* The picture over the camera. Dots, lines and labels all come from recognised things; only the light effects are decoration. */
+function lookDraw(l,v,a,now){
+ const cv=$('#ov');if(!cv||!v.videoWidth)return;const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==Math.round(W*d)||cv.height!==Math.round(H*d)){cv.width=Math.round(W*d);cv.height=Math.round(H*d)}
+ const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ const f=Math.max(v.videoWidth,v.videoHeight)/2/Math.tan(66/2*Geo.RAD)*Math.max(W/v.videoWidth,H/v.videoHeight),s=Geo.upright(a,screen.orientation?.angle??window.orientation??0),m=(p,k)=>p[0]*k[0]+p[1]*k[1]+p[2]*k[2];
+ const view=(X,Y,Z)=>{const p=[X,-Z,Y-l.eye];return[m(p,s.right),m(p,s.top),m(p,s.back)]},scr=p=>[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]];
+ const seg=(p,q,col,w)=>{const N=.05;if(p[2]<N&&q[2]<N)return;const cut=(i,o)=>{const k=(N-i[2])/(o[2]-i[2]);return i.map((n,j)=>n+(o[j]-n)*k)};if(p[2]<N)p=cut(p,q);if(q[2]<N)q=cut(q,p);const A=scr(p),B=scr(q);x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke()};
+ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,wave=calm?99:now/2400%1*7,done=l.step==='done',r=l.room;
+ /* floor grid, half a metre apart, only where floor was recognised */
+ const open=(X,Z)=>{const q=l.sl[Math.floor(Geo.angle(X,Z)/5)%72],e=Math.hypot(X,Z);return e>.4&&q?.d&&e<q.d};
+ for(let i=-10;i<=10;i++)for(let j=-10;j<10;j++){const p=i/2,q=j/2;if(open(p,q)&&open(p,q+.5))seg(view(p,0,q),view(p,0,q+.5),'#5fe6f05c',1);if(open(q,p)&&open(q+.5,p))seg(view(q,0,p),view(q+.5,0,p),'#5fe6f05c',1)}
+ const walls=r?r.walls.flatMap((w,i)=>w.miss?[]:[Geo.ends(r,i)]):l.part.flatMap(p=>p.slice(1).map((q,i)=>[p[i],q])),h=r?r.h:l.h;
+ {walls.forEach(([p,q])=>{const len=Geo.dist(p,q);
+   for(let t=.5;t<len;t+=.5){const X=p.x+(q.x-p.x)*t/len,Z=p.z+(q.z-p.z)*t/len;seg(view(X,0,Z),view(X,h,Z),'#a9a6ff66',1)}for(let y=.5;y<h;y+=.5)seg(view(p.x,y,p.z),view(q.x,y,q.z),'#a9a6ff66',1);
+   seg(view(p.x,0,p.z),view(q.x,0,q.z),'#fff',3);seg(view(p.x,h,p.z),view(q.x,h,q.z),'#ffffffb0',2)});
+  if(r)for(const o of r.opens){const k=[[-1,0],[1,0],[1,1],[-1,1]].map(([e,y])=>{const p=Geo.along(r,o.wall,o.c+e*o.w/2);return view(p.x,o.sill+y*o.h,p.z)});k.forEach((p,i)=>seg(p,k[(i+1)%4],'#8fe3bb',2.5))}}
+ if(!done){
+  /* net and dots: one colour family per kind of surface. Distance sets the dot colour. */
+  const at=new Float32Array(See.CELL.length*2).fill(NaN);See.CELL.forEach((c,i)=>{const b=l.born[c.k];if(b===undefined||now<b)return;const e=[c.x,-c.z,c.y],z=m(e,s.back);if(z<.2)return;const u=W/2+m(e,s.right)*f/z,w=H/2-m(e,s.top)*f/z;if(u<-30||w<-30||u>W+30||w>H+30)return;at[i*2]=u;at[i*2+1]=w});
+  const net={floor:['#4fe3f0',.34],wall:['#a9a6ff',.34],ceiling:['#6fb1ff',.22],door:['#8fe3bb',.6],window:['#8fe3bb',.6],object:['#ff9df0',.6],hazard:['#ff9df0',.75],stairs:['#fff',.7]},path={};
+  for(let i=0;i<See.LINKS.length;i+=2){const p=See.LINKS[i]*2,q=See.LINKS[i+1]*2;if(!(at[p]===at[p]&&at[q]===at[q]))continue;const g=See.GROUP[l.seen.cls[See.CELL[p/2].k]];if(!net[g]||g!==See.GROUP[l.seen.cls[See.CELL[q/2].k]])continue;const o=path[g]??=new Path2D;o.moveTo(at[p],at[p+1]);o.lineTo(at[q],at[q+1])}
+  x.lineWidth=1;for(const g in path){x.strokeStyle=net[g][0];x.globalAlpha=net[g][1];x.stroke(path[g])}x.globalAlpha=1;
+  const beam=calm?-99:(.5-.5*Math.cos(now/1500))*H;
+  See.CELL.forEach((c,i)=>{const u=at[i*2],w=at[i*2+1];if(u!==u)return;const t=l.far[c.k]||3,young=now-l.born[c.k]<280,lit=Math.abs(t-wave)<.22||Math.abs(w-beam)<7,z=young?6:lit?5:Math.max(2.4,4.8-t*.45);x.fillStyle=young||lit?'#fff':Scan.color(t,5,66);x.fillRect(u-z/2,w-z/2,z,z)});
+  if(!calm){const g=x.createLinearGradient(0,beam-50,0,beam);g.addColorStop(0,'#4fe3f000');g.addColorStop(1,'#4fe3f04d');x.fillStyle=g;x.fillRect(0,beam-50,W,50);x.fillStyle='#d8fbff';x.fillRect(0,beam-1,W,2)}
+ }
+ const mini=$('#mini3'),used=mini?[[mini.offsetLeft,mini.offsetTop,mini.offsetLeft+mini.offsetWidth,mini.offsetTop+mini.offsetHeight]]:[],low=$('.look .panel').offsetTop,tag=(txt,u,w,col)=>{x.font='600 13px Noto,sans-serif';x.textAlign='center';const g=x.measureText(txt).width/2+7,b=[u-g,w-12,u+g,w+12];if(b[0]<2||b[2]>W-2||b[3]>low||b[1]<112||used.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]))return;used.push(b);x.fillStyle='#06100ecc';x.fillRect(b[0],b[1],2*g,24);x.fillStyle=col;x.fillRect(b[0],b[1],3,24);x.fillText(txt,u,w+5)};
+ {const h=r?r.h:l.h;for(const p of l.corners){seg(view(p.x,0,p.z),view(p.x,h,p.z),'#fff',2);for(const y of[0,h]){const q=view(p.x,y,p.z);if(q[2]<.1)continue;const[u,w]=scr(q);x.strokeStyle='#5fe6f0';x.lineWidth=2;x.strokeRect(u-6,w-6,12,12)}const q=view(p.x,.25,p.z);if(!done&&q[2]>.1)tag(L('פינה','Corner'),...scr(q),'#5fe6f0')}
+  if(!done)walls.forEach(([e,g])=>{const len=Geo.dist(e,g);if(len<1.2)return;const p={x:(e.x+g.x)/2,z:(e.z+g.z)/2},q=view(p.x,1.9,p.z);if(q[2]>.3)tag(L(`קיר ${m1(len)} מ׳`,`Wall ${m1(len)} m`),...scr(q),'#a9a6ff')})}
+ /* brackets around recognised things */
+ if(!done)for(const t of l.things){const k=[];for(const A of t.a)for(const P of t.p){const e=A*Geo.RAD,g=P*Geo.RAD,p=view(Math.sin(e)*Math.cos(g),l.eye+Math.sin(g),-Math.cos(e)*Math.cos(g));if(p[2]<.25){k.length=0;break}k.push(scr(p))}if(k.length<4)continue;
+  const X0=Math.max(4,Math.min(...k.map(p=>p[0]))),X1=Math.min(W-4,Math.max(...k.map(p=>p[0]))),Y0=Math.max(4,Math.min(...k.map(p=>p[1]))),Y1=Math.min(H-4,Math.max(...k.map(p=>p[1])));if(X1-X0<24||Y1-Y0<24)continue;const e=Math.min(22,(X1-X0)/3,(Y1-Y0)/3);
+  x.strokeStyle='#ffb8f4';x.lineWidth=2.5;x.beginPath();for(const[X,Y,i,j]of[[X0,Y0,1,1],[X1,Y0,-1,1],[X1,Y1,-1,-1],[X0,Y1,1,-1]]){x.moveTo(X+i*e,Y);x.lineTo(X,Y);x.lineTo(X,Y+j*e)}x.stroke();tag(`${THING()[t.cls]}${t.d?` ${m1(t.d)} ${L('מ׳','m')}`:''}`,(X0+X1)/2,Math.min(Math.max(130,Y0+16),Y1),'#ffb8f4')}
+ const off=Sense.aligner?.result?.offset??r?.north?.axis;
+ if(off!=null){const from=Direction.resolve(THREAT().s,THREAT().home).from,y=92,yaw=Geo.yawOf(s.back)+off,px=b=>W/2+Geo.turn(b,yaw)*W/90;x.fillStyle='#06100e99';x.fillRect(0,y-18,W,36);x.textAlign='center';x.font='600 13px Noto,sans-serif';
+  for(let b=0;b<360;b+=15){const u=px(b);if(u<8||u>W-8)continue;const n=POINTS().find(p=>p[0]===b);x.fillStyle='#fff';if(n)x.fillText(n[1],u,y+5);else x.fillRect(u-.75,y-5,1.5,10)}
+  const u=px(from);if(u>28&&u<W-28){x.fillStyle='#ffca7a';x.fillRect(u-28,y-14,56,28);x.fillStyle='#2c1a00';x.fillText(L('איראן','Iran'),u,y+5)}}
+ if(done&&l.seat){const p=l.seat,q=view(p.x,p.y,p.z),top=view(p.x,p.y+1.1,p.z),grow=calm?0:now/1400%1;
+  for(const[R,al]of[[.35,1],[.35+grow*.5,1-grow]]){let last=null;for(let i=0;i<=28;i++){const e=i/28*2*Math.PI,n=view(p.x+Math.cos(e)*R,p.y,p.z+Math.sin(e)*R);if(last)seg(last,n,`rgba(110,240,175,${al})`,4);last=n}}
+  seg(q,top,'#6ef0af',5);if(top[2]>.1){const[u,w]=scr(top);x.font='700 17px Noto,sans-serif';x.textAlign='center';const txt=L('לשבת כאן','Sit here'),g=x.measureText(txt).width/2+12;x.fillStyle='#6ef0af';x.fillRect(u-g,w-34,2*g,34);x.fillStyle='#04231a';x.fillText(txt,u,w-11)}}
+}
+/* the small turning 3D picture */
+function cloud(cv,l,yaw){
+ if(!cv)return;const W=cv.clientWidth,H=cv.clientHeight,d=Math.min(2,devicePixelRatio||1);if(cv.width!==W*d||cv.height!==H*d){cv.width=W*d;cv.height=H*d}const x=cv.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
+ const a=yaw*Geo.RAD,ca=Math.cos(a),sa=Math.sin(a),sp=Math.sin(.75),cp=Math.cos(.75),R=l.room?Math.max(2,...l.room.pts.map(Geo.len)):3.5,D=R*3.6,F=Math.min(W,H)*1.5,to=(X,Y,Z)=>{const u=X*ca+Z*sa,v=-X*sa+Z*ca,q=D-(v*cp+Y*sp);return[W/2+u*F/q,H/2-((Y-1)*cp-v*sp)*F/q]};
+ let i=0;for(const c of See.CELL){const t=l.far[c.k];if(!t||l.born[c.k]===undefined||i++%3||c.y>.3||t>7)continue;const[u,v]=to(c.x*t,l.eye+c.y*t,c.z*t);x.fillStyle=Scan.color(t,5,62);x.fillRect(u-.8,v-.8,1.6,1.6)}
+ const line=(p,q)=>{x.beginPath();x.moveTo(...p);x.lineTo(...q);x.stroke()};x.strokeStyle='#fff';x.lineWidth=1.5;const r=l.room;
+ if(r){r.walls.forEach((_,i)=>{const[p,q]=Geo.ends(r,i);line(to(p.x,0,p.z),to(q.x,0,q.z))});for(const p of l.corners)line(to(p.x,0,p.z),to(p.x,r.h,p.z));x.lineWidth=1;for(const o of r.objs){const k=Geo.corners(o);for(const y of[o.base,o.base+o.h])k.forEach((p,i)=>{const q=k[(i+1)%4];line(to(p.x,y,p.z),to(q.x,y,q.z))})}}
+ const me=to(0,l.eye,0);x.fillStyle='#fff';x.beginPath();x.arc(...me,3,0,7);x.fill();
+}
+
 /* ---------- drawing ---------- */
 /* Redrawing replaces the focused control. This finds the same one again, so a screen reader or a keyboard keeps its place. */
 let drawn='';
@@ -284,8 +425,12 @@ function draw(){
  if(lazy){due=true;return flush()}due=false;
  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='he'?'rtl':'ltr';document.body.classList.toggle('em',U.at==='em');
  if(['room','edit'].includes(U.at)&&!room())U.at='rooms';
- const back=refocus(app);app.innerHTML=V[U.at]();const at=U.at+U.id;if(!back()&&drawn&&drawn!==at&&!sheet.open){const h=app.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}drawn=at;
+ if(!['cam','look'].includes(U.at))leaveCam();if(U.at!=='look'&&U.l){if(U.l.step==='done'){U.l.live=false;U.l.model=true}else U.l=null}if(U.at==='look')U.l??=looking();
+ const back=refocus(app),run=$('.cam video');app.innerHTML=V[U.at]();
+ const pic=$('.cam video');if(run?.srcObject&&pic){pic.replaceWith(run);run.play?.().catch(()=>{})} /* a redraw keeps the running picture */const at=U.at+U.id;if(!back()&&drawn&&drawn!==at&&!sheet.open){const h=app.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}drawn=at;
  $('meta[name=theme-color]').content=U.at==='em'||U.at==='home'?'#00643c':matchMedia('(prefers-color-scheme:dark)').matches?'#0f1412':'#ffffff';
+ if(U.at==='look'){const l=U.l,cv=$('#model');if(l.step==='start'&&!l.tried&&!document.hidden){l.tried=true;setTimeout(()=>U.at==='look'&&U.l===l&&lookGo(false))}
+  if(cv){let q=0;const paint=()=>{if(l.room)view3d(cv,l.room,{cam:U.cam,layers:{walls:1,opens:1,objs:1,stay:1,scan:1,from:l.room.north?1:0},map:l.room.north?{...Direction.analyse(l.room,THREAT().s,THREAT().home,1)}:null,names:1,dark:1});else cloud(cv,l,U.cam.yaw/Geo.RAD)};paint();orbit(cv,U.cam,()=>{if(!q)q=requestAnimationFrame(()=>{q=0;if(cv.isConnected)paint()})},()=>{})}}
  if(U.at==='room'&&U.tab==='3d'){
   const r=room(),map=U.lay.map||U.lay.from||U.lay.to?mapOf(r,S.a):null;let v,q=0;const cv=$('#v3'),paint=()=>{v=view3d(cv,r,{cam:U.cam,layers:U.lay,map,pts:U.pt?[U.pt]:[]})};paint();
   orbit(cv,U.cam,()=>{if(!q)q=requestAnimationFrame(()=>{q=0;if(cv.isConnected)paint()})},(x,y)=>{const p=v.hit(x,y);if(p){U.pt=p;paint();$('#point').innerHTML=pointCard(r,p)}});
@@ -362,7 +507,7 @@ let slide=0;document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{if(e.target.id==='bear'||e.target.id==='unc'){save();draw()}});
 
 const ACT={
- back(){if(leaving)return;if(!history.state?.at)return go('home',undefined,true);leaving=setTimeout(()=>leaving=0,600);history.back()},home(){U.em='home';go('home')},em(){U.em='home';go('em')},go(d){go(d.to,d.id)},close(){sheet.close()},
+ back(){if(leaving)return;if(!history.state?.at)return go(ROOT,undefined,true);leaving=setTimeout(()=>leaving=0,600);history.back()},home(){U.em='home';go(ROOT)},em(){U.em='home';go('em')},go(d){go(d.to,d.id)},close(){sheet.close()},
  tab(d){if(d.v==='live'||d.v==='scan'){const r=room();if(!r.north)return toast(L('קודם קובעים צפון','Set north first'));return ACT.cam({m:d.v})}U.tab=d.v;draw()},
  layer(d){U.lay[d.v]=U.lay[d.v]?0:1;draw()},shape(d){U.n.shape=d.v;draw()},
  make(){const{w,d,h,shape}=U.n,p=shape==='box'?[[0,0],[w,0],[w,d],[0,d]]:[[0,0],[w,0],[w,d/2],[w/2,d/2],[w/2,d],[0,d]],r=Geo.room(p.map(([x,z])=>({x,z})),{h});put(r);if(!S.main)S.main=r.id,save();U.n=null;go('room',r.id,true);history.replaceState({at:'room',id:r.id},'');factsSheet()},
@@ -394,6 +539,9 @@ const ACT={
   U.sensing=setInterval(()=>{const c=$('#comp'),g=Sense.aligner,q=g.result,a=Sense.att;if(!c||!a)return;const b=q&&Geo.norm(Geo.yawOf(a.top)+q.offset);c.textContent=!Sense.flat?L('להשכיב את הטלפון','Lay the phone flat'):!q?Geo.known(Sense.acc)?L('קורא מצפן...','Reading the compass...'):L('אין נתוני מצפן בטלפון הזה','No compass data on this phone'):`${deg(b)} ${compassWord(b)}, ±${Math.round(q.acc)}°${g.state==='noisy'?L('. לא יציב, להתרחק ממתכת','. Unsteady, move away from metal'):''}`;const s=$('#nsave');if(s)s.disabled=!q||!Sense.flat;U.nb=b;U.na=q?.acc},120);again()},
  nsave(){if(setNorth(U.nb,U.na,'compass'))sheet.close()},
  cam(d){const r=d.m==='measure'?null:room(),b=r&&Geo.bounds(r.pts),mid=r&&{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},in_=p=>Geo.inside(r.pts,p)?p:Geo.cells(r).sort((p,q)=>Geo.dist(p,mid)-Geo.dist(q,mid))[0]||r.pts[0];U.c={m:d.m,step:'start',eye:1.4,pts:[],miss:[],missNext:false,kind:'door',fov:66,at:r&&(U.pt||d.m==='live'&&r.stay||in_(mid))};U.at='cam';history.pushState({at:'cam',id:U.id},'');draw();scrollTo(0,0)},
+ lookgo(){U.l.step==='none'&&(U.l=looking());draw();lookGo(true)},lookend:lookEnd,lookkind(d){U.l.pick=d.v;lookSeat(U.l);draw()},lookagain(){U.l=looking();draw();lookGo(true)},
+ lookmodel(){const l=U.l,n=l.room?.north;l.model=!l.model;/* start with the threat direction at the far side */const from=n&&Direction.resolve(THREAT().s,THREAT().home).from;if(l.model)U.cam={yaw:Number.isFinite(from)?.35-(from-n.axis)*Geo.RAD:.6,pitch:.75,zoom:1};draw()},
+ looksave(){const r=U.l.room;if(!S.rooms.some(q=>q.id===r.id))put(r);S.main=r.id;if(save())toast(L('נשמר. יופיע במצב חירום','Saved. It will show in Emergency mode'))},
  camgo:camGo,camnext(){U.c.m==='scan'?scanStart():camStep(U.c.m==='live'?'live':'corners')},camscan(){U.c.at={x:0,z:0};if(!Geo.inside(U.c.room.pts,U.c.at)){toast(L('הסימון לא מקיף את המקום שלך, ולכן החדר נשמר בלי סריקה','The corners do not surround you, so the room was saved without a scan'),5000);return ACT.camsave()}scanStart()},camskip(){if(U.c.m!=='measure')return toast(L('בלי מצפן אי אפשר להצמיד את התוכנית לתמונה','Without the compass the plan cannot be lined up'));U.c.skip=true;camStep('corners')},
  mark(){const c=U.c;if(!c.now)return;if(c.pts.length&&Geo.dist(c.pts.at(-1),c.now)<.15)return toast(L('הפינה הזאת כבר סומנה','This corner is already marked'));c.pts.push(c.now);c.miss.push(c.missNext);c.missNext=false;camStep('corners')},
  unmark(){U.c.pts.pop();U.c.miss.pop();camStep('corners')},
@@ -439,14 +587,15 @@ function card(){
 }
 
 /* ---------- start ---------- */
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cut()});
-history.replaceState({at:'home',id:null},'');if(new URLSearchParams(location.search).has('em'))U.at='em';
-draw();ready.then(()=>{if(!sheet.open&&U.at!=='cam')draw()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cut();else if(U.at==='look'&&U.l.step==='start')lookGo(false)});
+{const q=new URLSearchParams(location.search);if(q.has('em'))U.at='em';else if(q.has('tools'))U.at='home'}
+history.replaceState({at:U.at==='em'?'look':U.at,id:null},'');
+draw();ready.then(()=>{if(!sheet.open&&!['cam','look'].includes(U.at))draw()});
 if(broken)toast(L('הנתונים השמורים היו פגומים. עותק שלהם נשמר בצד','Saved data was damaged. A copy was set aside'),6000);else if(S.lost)toast(L(`${S.lost} חדרים פגומים לא נטענו`,`${S.lost} damaged rooms were not loaded`),6000);
 navigator.storage?.persist?.().catch(()=>{});
 if('serviceWorker'in navigator&&(location.hostname.endsWith('.github.io')||location.hostname==='localhost')){
  /* a new version is used at once, but only from the quiet home screen, never during an emergency or an edit */
- const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&U.at==='home'&&!sheet.open)location.reload()});
+ const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&(U.at==='home'||U.at==='look'&&U.l.step==='start')&&!sheet.open)location.reload()});
  navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 }

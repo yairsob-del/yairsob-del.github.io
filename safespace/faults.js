@@ -1,6 +1,6 @@
 // node faults.js : breaks things on purpose (camera, sensors, storage, network, tabs, random taps). Same needs as e2e.js.
 'use strict';
-const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),URL_=process.env.SITE||'http://localhost:8123/';
+const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),URL_=(process.env.SITE||'http://localhost:8123/')+'?tools';
 const ROOM=(id,o={})=>{const r=G.room([{x:0,z:0},{x:4,z:0},{x:4,z:3},{x:0,z:3}],{id,name:id,north:{axis:30,acc:8,how:'compass'},sized:true,...o});r.facts.kind='inner';r.opens=[{id:'w1',wall:0,kind:'window',c:2,w:1.2,sill:1,h:1,by:'user'},{id:'d1',wall:2,kind:'door',c:1,w:.8,sill:0,h:2,by:'user'}];r.objs=[{id:'o1',kind:'shelf',x:3,z:1.5,w:.6,d:.4,h:1.9,base:0,rot:0,fall:true,glass:null}];return r};
 const DATA=(...rooms)=>({v:1,lang:'he',home:[32.08,34.78],rooms,main:rooms[0]?.id||null,backup:null,alert:null});
 (async()=>{
@@ -59,7 +59,7 @@ const DATA=(...rooms)=>({v:1,lang:'he',home:[32.08,34.78],rooms,main:rooms[0]?.i
  t('guidance file missing: emergency and every screen still open',async p=>{for(const s of['rooms','plan','lab','set','new']){await act(p,'go',`[data-to="${s}"]`);await p.goto(URL_)}await into(p);const s=p.locator('#tap'),bx=await s.boundingBox();await s.click({position:{x:bx.width*.45,y:bx.height*.5}});await act(p,'suggest');await p.goto(URL_);await act(p,'em');A(await p.locator('ol li').count()>1)},{data:DATA(ROOM('a')),ctx:{serviceWorkers:'block'},init:()=>{const f=fetch;window.fetch=(u,...a)=>String(u).includes('guidelines')?Promise.reject(new TypeError('offline')):f(u,...a)}});
  t('an update that breaks off halfway keeps the working offline copy',async(p,{c})=>{await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForFunction(async()=>{const k=(await caches.keys()).find(k=>k.startsWith('safespace-'));return k&&(await(await caches.open(k)).keys()).length>=17});const old=await p.evaluate(()=>caches.keys());
   await c.route('**/sw.js',async r=>{const x=await r.fetch();await r.fulfill({response:x,body:(await x.text()).replace(/V='safespace-\d+'/,"V='safespace-999'")})});await c.route('**/app.js',r=>r.abort());
-  await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update().catch(()=>{})});await p.waitForTimeout(700);await c.setOffline(true);await p.goto(URL_+'?em');await p.waitForSelector('ol li');const now=await p.evaluate(()=>caches.keys());A(old.every(k=>now.includes(k)))});
+  await p.evaluate(async()=>{const r=await navigator.serviceWorker.getRegistration();await r.update().catch(()=>{})});await p.waitForTimeout(700);await c.setOffline(true);await p.goto(URL_.replace('tools','em'));await p.waitForSelector('ol li');const now=await p.evaluate(()=>caches.keys());A(old.every(k=>now.includes(k)))});
  t('another app’s offline files are left alone',async p=>{await p.evaluate(()=>caches.open('muscles-5').then(c=>c.put('/x',new Response('1'))));await p.evaluate(()=>navigator.serviceWorker.ready);await p.waitForTimeout(300);A((await p.evaluate(()=>caches.keys())).includes('muscles-5'))});
 
  /* ---- random use ---- */

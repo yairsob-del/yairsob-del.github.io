@@ -88,7 +88,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--amber);margin:0}
 .off{border-inline-start:0;padding:16px;border-radius:16px;background:var(--soft)}
 .exper{padding:16px;border-radius:16px;background:var(--amberbg)}
 .off>*+*,.exper>*+*{margin-top:8px}
-.off h3{color:var(--green)}.exper h3{color:var(--amber)}
+.off h3{color:var(--green)}.exper h3,.look .exper h2{color:var(--amber)}.look .exper h2{font-size:17px;line-height:1.4;margin:0}
 details summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}
 details blockquote{margin:0 0 8px;font-size:14px}
 dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:0}
@@ -173,3 +173,17 @@ h1:focus{outline:none} /* focused by the app for screen readers, not a control *
  .cam .panel{position:absolute;inset-block:calc(env(safe-area-inset-top,0px) + 64px) 0;inset-inline-start:0;width:min(296px,calc(50vw - 40px));box-sizing:border-box;align-content:end;overflow:auto;padding-inline-start:calc(env(safe-area-inset-left,0px) + 12px)}
  .cam .mini,.cam .mini.map{top:80px}
 }
+/* main screen */
+.look .bar{align-items:center}.look .bar p{font-size:15px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.look .bar .sos{min-height:44px;padding:4px 14px;background:#fff;border-color:#fff;color:#14211b;font-size:15px}
+.look .panel h1{font-size:24px;line-height:1.25;margin:0}
+.look .mini.map{background:#06100ed9;border:1px solid #ffffff40;top:calc(env(safe-area-inset-top,0px) + 124px)}
+.look .b:disabled{opacity:.45}
+.look.ans .panel{background:var(--page);color:var(--ink);border-radius:20px 20px 0 0;max-height:42vh;overflow:auto;overscroll-behavior:contain;align-content:start}
+.ans .panel .b{background:var(--page);border-color:var(--line);color:var(--ink)}
+.ans .panel .dim{color:var(--dim)}.ans .panel .read{text-align:start;color:var(--green)}
+.ans .panel summary{min-height:44px;display:flex;align-items:center;font-weight:600}
+#model{color-scheme:dark;background:#08110f;touch-action:none}.look.ans #model{position:absolute;inset:calc(env(safe-area-inset-top,0px) + 64px) 0 36vh;width:100%;height:calc(64vh - 64px - env(safe-area-inset-top,0px));object-fit:fill}
+.look.deep .panel{max-height:38vh}
+@media (orientation:landscape) and (max-height:520px){.look.ans .panel{max-height:none;border-radius:0}.look .mini.map{top:124px}}
+.look .chips{flex-wrap:wrap}

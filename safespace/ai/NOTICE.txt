@@ -1,0 +1,11 @@
+What is in this folder, and who made it. All of it is under the Apache License 2.0 (LICENSE.txt).
+
+model.json, group1-shard*.bin
+  DeepLab v3 with a MobileNetV2 backbone, trained on ADE20K. Copyright Google / The TensorFlow Authors.
+  Changed here: converted to the TensorFlow.js format and its weights stored as 16 bit numbers. The network itself was not changed.
+  Training data: ADE20K, MIT CSAIL Computer Vision Group.
+
+tf-*.min.js, tfjs-backend-wasm*.wasm
+  TensorFlow.js 4.22.0. Copyright Google LLC. Not changed.
+
+worker.js is part of SafeSpace.

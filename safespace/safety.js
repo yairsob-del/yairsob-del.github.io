@@ -77,6 +77,6 @@ function suggest(g,r){
  return best;
 }
 const actions=(g,kind)=>g.actions.filter(a=>a.kinds.includes(kind));
-return{check,facts,assess,rank,position,suggest,actions,FACTS};
+return{check,facts,assess,rank,position,inFront,suggest,actions,FACTS};
 })();
 if(typeof module==='object')module.exports=Safety;

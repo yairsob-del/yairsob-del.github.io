@@ -14,6 +14,8 @@ const compassWord=b=>[L('צפון','north'),L('צפון מזרח','north-east'),
 const CATS=()=>({open:L('קו ישיר לפתח','Direct line to an opening'),object:L('פתח מאחורי חפץ','Opening behind an object'),wall:L('קיר או תקרה קודם','Wall or ceiling first'),unknown:L('לא ידוע','Not known')});
 const KINDS=()=>({mamad:L('ממ״ד','Mamad (safe room)'),mamak:L('ממ״ק','Mamak (floor safe room)'),shared:L('מקלט בבניין','Building shelter'),public:L('מקלט או מרחב ציבורי','Public shelter'),stairs:L('חדר מדרגות','Stairwell'),inner:L('חדר או חלל פנימי','Inner room'),plain:L('חדר רגיל','Ordinary room')});
 const OBJ=()=>({shelf:L('ארון או מדף','Cabinet or shelf'),bed:L('מיטה','Bed'),sofa:L('ספה','Sofa'),table:L('שולחן','Table'),tv:L('טלוויזיה','Television'),fridge:L('מקרר','Refrigerator'),mirror:L('מראה','Mirror'),other:L('אחר','Other')});
+/* names for what the picture model found; numbers are its class numbers, grouped as in see.js */
+const THING=()=>({8:L('מיטה','Bed'),9:L('חלון או וילון','Window or curtain'),11:L('ארון','Cabinet'),15:L('דלת','Door'),16:L('שולחן','Table'),18:L('עציץ','Plant'),20:L('כיסא','Chair'),24:L('ספה','Sofa'),25:L('מדף','Shelf'),28:L('מראה','Mirror'),38:L('אמבטיה','Bathtub'),39:L('מעקה','Railing'),48:L('כיור','Sink'),51:L('מקרר','Refrigerator'),54:L('מדרגות','Stairs'),63:L('ספרייה','Bookcase'),66:L('אסלה','Toilet'),72:L('כיריים','Stove'),90:L('מסך','Screen')});
 const OPEN=()=>({door:L('דלת','Door'),window:L('חלון','Window'),passage:L('מעבר פתוח','Open passage')});
 
 const PATTERNS=s=>`<defs>
@@ -62,7 +64,7 @@ function plan(r,o={}){
 /* Turnable 3D model on a canvas. Walls between the viewer and the room are drawn as outlines. */
 function view3d(cv,r,o){
  const c=cv.getContext("2d"),b=Geo.bounds(r.pts),cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,R=Math.hypot(b.x1-b.x0,b.z1-b.z0)/2+.4,cam=o.cam;
- const probe=document.createElement('i');cv.parentNode.append(probe);const col=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
+ const probe=document.createElement('i');cv.append(probe);const col=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color};
  const ink=col('--ink'),page=col('--page'),amber=col('--amber'),green=col('--green'),dim=col('--dim'),soft=col('--line');probe.remove();
  const dpr=Math.min(3,devicePixelRatio||1),W=cv.clientWidth,H=cv.clientHeight;cv.width=W*dpr;cv.height=H*dpr;c.scale(dpr,dpr);
  const sy=Math.sin(cam.yaw),cy=Math.cos(cam.yaw),sp=Math.sin(cam.pitch),cp=Math.cos(cam.pitch),D=R*4.2,F=Math.min(W,H)*1.72*cam.zoom;
@@ -87,11 +89,11 @@ function view3d(cv,r,o){
  });
  if(lay.objs)for(const s of r.objs){const ks=Geo.corners(s),y0=s.base,y1=s.base+s.h,mid=to(s.x,(y0+y1)/2,s.z);items.push({d:mid.d,draw:()=>{
   const fs=ks.map((k,i)=>{const n=ks[(i+1)%4];return{z:to((k.x+n.x)/2,(y0+y1)/2,(k.z+n.z)/2).d,p:[to(k.x,y0,k.z),to(n.x,y0,n.z),to(n.x,y1,n.z),to(k.x,y1,k.z)]}});fs.push({z:to(s.x,y1,s.z).d-.01,p:ks.map(k=>to(k.x,y1,k.z))});
-  for(const g of fs.sort((a,b)=>b.z-a.z))face(g.p,soft,ink,1,1)}})}
+  for(const g of fs.sort((a,b)=>b.z-a.z))face(g.p,soft,ink,1,1);if(o.names&&s.cls)text(THING()[s.cls],to(s.x,y1+.12,s.z),ink,12)}})}
  const stay=r.stay&&lay.stay?r.stay:null;if(stay)items.push({d:to(stay.x,.4,stay.z).d,draw:()=>{const p=to(stay.x,0,stay.z),q=to(stay.x,.9,stay.z);c.strokeStyle=green;c.lineWidth=3;c.beginPath();c.moveTo(p.x,p.y);c.lineTo(q.x,q.y);c.stroke();c.fillStyle=green;c.beginPath();c.arc(q.x,q.y,9,0,7);c.fill();c.fillStyle=page;c.beginPath();c.arc(q.x,q.y,3.5,0,7);c.fill()}});
  (o.pts||[]).forEach((p,i)=>items.push({d:to(p.x,.8,p.z).d,draw:()=>{const q=to(p.x,0,p.z),t=to(p.x,.8,p.z);c.strokeStyle=ink;c.lineWidth=1.5;c.beginPath();c.moveTo(q.x,q.y);c.lineTo(t.x,t.y);c.stroke();c.fillStyle=page;c.beginPath();c.arc(t.x,t.y,10,0,7);c.fill();c.stroke();text(i+1,t,ink,13)}}));
  const dots=r.scan&&lay.scan?Scan.cloud(r):[];
- if(dots.length){const max=Math.max(...dots.map(p=>p.t)),l=matchMedia('(prefers-color-scheme:dark)').matches?64:42,s=Math.max(1.6,W/230*Math.sqrt(cam.zoom));
+ if(dots.length){const max=Math.max(...dots.map(p=>p.t)),l=o.dark||matchMedia('(prefers-color-scheme:dark)').matches?66:42,s=Math.max(1.6,W/230*Math.sqrt(cam.zoom));
   /* the ceiling and the walls nearest the viewer stay clear or faint, or they would hide the room */
   const draw=p=>{const q=to(p.x,p.y,p.z);c.fillStyle=Scan.color(p.t,max,l);c.fillRect(q.x-s/2,q.y-s/2,s,s)},far=p=>{if(p.wall<0)return p.on==='floor';const n=Geo.out(r,p.wall),[a]=Geo.ends(r,p.wall);return(eye.x-a.x)*n.x+(eye.z-a.z)*n.z<=0},wall=p=>p.on==='wall'&&!far(p);
   items.push({d:1e5,draw:()=>dots.filter(far).forEach(draw)});front.unshift({d:0,draw:()=>{dots.filter(p=>p.on==='object').forEach(draw);c.globalAlpha=.2;dots.filter(wall).forEach(draw);c.globalAlpha=1}})}
