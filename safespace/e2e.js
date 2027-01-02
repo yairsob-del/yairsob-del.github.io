@@ -10,7 +10,7 @@ const{chromium}=require('playwright'),A=require('assert'),G=require('./geo.js'),
  const shot=(p,f,full=true)=>shots?p.screenshot({path:`${shots}/${f}.png`,fullPage:full}):0;
  const data=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('safespace-v1')));
  const act=(p,a,x='')=>p.locator(`[data-a="${a}"]${x}`).first().click();
- const tap=async(p,x,y)=>{const s=await p.locator('#tap').boundingBox();await p.locator('#tap').click({position:{x:s.width*x,y:s.height*y}})};
+ const tap=async(p,x,y)=>{let s;while(!(s=await p.locator('#tap').boundingBox()))await p.waitForTimeout(50);await p.locator('#tap').click({position:{x:s.width*x,y:s.height*y}})};
  const shut=p=>p.locator('#sheet [data-a="close"]').first().click();
  /* phone attitude with the top edge or camera at a true bearing; the alpha origin is turned by 77 degrees as on a real iPhone */
  const SPIN=77,turn=(p,bearing,pitch,acc=8)=>p.evaluate(([bearing,pitch,acc,SPIN])=>{const flat=pitch===null,e=new Event('deviceorientation');Object.assign(e,{alpha:((-(bearing+SPIN))%360+360)%360,beta:flat?0:90+pitch,gamma:0,webkitCompassHeading:((bearing-5)%360+360)%360,webkitCompassAccuracy:acc});dispatchEvent(e)},[bearing,pitch,acc,SPIN]);

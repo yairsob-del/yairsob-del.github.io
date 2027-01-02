@@ -3,7 +3,7 @@
 const Sense={
  att:null,aligner:null,heading:null,acc:null,seen:0,on:false,
  handler(e){
-  if(e.alpha==null||e.beta==null)return;
+  if(![e.alpha,e.beta,e.gamma].every(Number.isFinite))return;
   Sense.att=Geo.attitude(e.alpha,e.beta,e.gamma);Sense.seen=Date.now();
   /* The compass is trusted only when the phone lies flat, screen up. A missing compass reports accuracy -1. */
   const flat=Sense.att.back[2]<-.85,h=e.webkitCompassHeading,a=e.webkitCompassAccuracy;
@@ -23,11 +23,11 @@ const Sense={
  stop(){removeEventListener('deviceorientation',Sense.handler);Sense.on=false;Sense.att=null}
 };
 const Cam={
- stream:null,
+ stream:null,lost(){}, /* lost: another app took the camera */
  async start(v){
   try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false});
    if(!v.isConnected){s.getTracks().forEach(t=>t.stop());return false}
-   Cam.stop();Cam.stream=s;v.srcObject=s;await v.play();return true}catch{return false}
+   Cam.stop();Cam.stream=s;s.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(Cam.stream===s)Cam.lost()}));v.srcObject=s;await v.play();return true}catch{return false}
  },
  stop(){Cam.stream?.getTracks().forEach(t=>t.stop());Cam.stream=null}
 };

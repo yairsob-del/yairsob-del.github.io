@@ -20,7 +20,7 @@ function check(g){
 const FACTS=['floor','floors','above','middle','entrance','windows','outer','shatter','wet','light','objects'];
 /* null means not known. It is never read as "fine". */
 function facts(r){
- const f=r.facts,o=r.walls.filter(w=>w.side==='out').length,known=r.walls.every(w=>w.side&&!w.miss);
+ const a=r.facts,f=a.floor!=null&&a.floors!=null&&a.floor>=a.floors?{...a,floor:null,floors:null}:a,o=r.walls.filter(w=>w.side==='out').length,known=r.walls.every(w=>w.side&&!w.miss);
  return{floor:f.floor,floors:f.floors,above:f.floor==null||f.floors==null?null:f.floors-1-f.floor,
   middle:f.floor==null||f.floors==null||f.floors%2===0?null:f.floor===(f.floors-1)/2,
   entrance:f.floor==null?null:f.floor===0,

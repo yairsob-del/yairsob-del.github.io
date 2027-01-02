@@ -24,3 +24,5 @@ It is not a Home Front Command app, is not approved by it, sends no alerts, and 
     node test.js
     python3 -m http.server 8123 &
     node e2e.js [screenshot-folder]    # needs Playwright
+    node faults.js [name filter]      # faults: calls, frozen sensors, full storage, two tabs, random taps
+    xvfb-run -a node webkit.js        # main paths in WebKitGTK (apt: webkit2gtk-driver, xvfb)

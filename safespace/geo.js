@@ -44,6 +44,8 @@ function attitude(alpha,beta,gamma){
   back:[-(cA*sG+sA*sB*cG),-(sA*sG-cA*sB*cG),-cB*cG] /* where the rear camera looks */
  };
 }
+/* The sensor describes the phone, the picture turns with the screen. angle is screen.orientation.angle. */
+const upright=(a,angle)=>{const c=Math.cos(angle*RAD),s=Math.sin(angle*RAD),mix=(p,q,m,n)=>p.map((v,i)=>v*m+q[i]*n);return{right:mix(a.right,a.top,c,-s),top:mix(a.top,a.right,c,s),back:a.back}};
 const yawOf=v=>norm(Math.atan2(v[0],v[1])/RAD),pitchOf=v=>Math.asin(Math.max(-1,Math.min(1,v[2])))/RAD;
 /* A floor point seen from eye height h. Null above 8 degrees below the horizon, where a small tilt is metres of error. */
 function floorHit(v,h){
@@ -137,7 +139,7 @@ function dropCorner(r,i){
  fit(r);return true;
 }
 /* keep every opening inside its wall after a change of size */
-function fit(r){for(const o of r.opens){const l=wallLen(r,o.wall);o.w=Math.min(o.w,l);o.c=Math.max(o.w/2,Math.min(l-o.w/2,o.c))}}
+function fit(r){for(const o of r.opens){o.sill=Math.min(o.sill,r.h-.2);o.h=Math.min(o.h,r.h-o.sill);const l=wallLen(r,o.wall);o.w=Math.min(o.w,l);o.c=Math.max(o.w/2,Math.min(l-o.w/2,o.c))}}
 function issues(r){
  const a=[];
  if(!r.sized)a.push('sized');if(!r.opens.some(o=>o.kind!=='window'))a.push('door');
@@ -145,6 +147,6 @@ function issues(r){
  if(r.walls.some(w=>w.miss))a.push('miss');if(r.walls.some(w=>!w.side))a.push('sides');if(!r.facts.kind)a.push('kind');
  return a;
 }
-return{RAD,norm,turn,dist,len,angle,toFloor,toBearing,bearingTo,Aligner,quality,attitude,yawOf,pitchOf,floorHit,floorError,ends,wallLen,along,area,area2,out,wallBearing,inside,toWall,nearestWall,bounds,local,corners,covers,cells,simple,room,splitWall,dropCorner,fit,issues,straighten,known,DECL,uid,rotate};
+return{RAD,norm,turn,dist,len,angle,toFloor,toBearing,bearingTo,Aligner,quality,attitude,upright,yawOf,pitchOf,floorHit,floorError,ends,wallLen,along,area,area2,out,wallBearing,inside,toWall,nearestWall,bounds,local,corners,covers,cells,simple,room,splitWall,dropCorner,fit,issues,straighten,known,DECL,uid,rotate};
 })();
 if(typeof module==='object')module.exports=Geo;

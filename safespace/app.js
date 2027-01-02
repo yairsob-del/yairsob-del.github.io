@@ -32,21 +32,33 @@ function clean(d){
  if(Array.isArray(d.home)&&num(d.home[0],-90,90)!=null&&num(d.home[1],-180,180)!=null)s.home=[d.home[0],d.home[1]];
  s.a=cleanScen(d.a,s.a);s.b=cleanScen(d.b,s.b);return s;
 }
-let S=blank(),broken=false;
-try{const t=localStorage.getItem(KEY);if(t)S=clean(JSON.parse(t))}catch(e){broken=true;try{const t=localStorage.getItem(KEY);if(t)localStorage.setItem(KEY+'-damaged',t)}catch{}}
+let S=blank(),broken=false,stored=null;
+try{stored=localStorage.getItem(KEY)}catch{}
+if(stored)try{S=clean(JSON.parse(stored))}catch{broken=true;try{localStorage.setItem(KEY+'-damaged',stored)}catch{}}
 LANG=S.lang;
+let failed=false;
 function save(){
- try{localStorage.setItem(KEY,JSON.stringify(S));return true}
- catch{toast(L('השמירה בטלפון נכשלה. כדאי לייצא גיבוי במסך ההגדרות','Saving on this phone failed. Export a backup in Settings'),6000);return false}
+ try{localStorage.setItem(KEY,JSON.stringify(S));failed=false}
+ catch{failed=true;toast()}
+ return!failed;
 }
+/* Another open copy of the app saved: take its data, so the two never overwrite each other. */
+addEventListener('storage',e=>{
+ if(e.key!==KEY&&e.key!==null)return;
+ try{S=e.newValue?clean(JSON.parse(e.newValue)):blank()}catch{return}
+ LANG=S.lang;U.undo=[];U.drag=null;if(U.at==='cam')return;sheet.close();if(['room','edit'].includes(U.at)&&!room())U.at='rooms';draw();
+});
 let guide=null;const ready=fetch('guidelines.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(g=>{guide=Safety.check(g)}).catch(()=>{});
 
 /* ---------- screen state ---------- */
 const U={at:'home',id:null,tab:'plan',lay:{walls:1,opens:1,objs:1,map:0,from:0,to:0,roles:0,stay:1,scan:1},cam:{yaw:.6,pitch:.75,zoom:1},pt:null,pts:[],undo:[],which:'a',pair:false,em:'home',drag:null,c:null};
 const room=(id=U.id)=>S.rooms.find(r=>r.id===id),name=r=>r.name||KINDS()[r.facts.kind]||L('חדר ללא שם','Unnamed room');
-let hush;function toast(t,ms=2600){$('#toast').textContent=t;clearTimeout(hush);hush=setTimeout(()=>$('#toast').textContent='',ms)}
+let hush;function toast(t,ms=2600){if(failed){t=L('השמירה בטלפון נכשלה. כדאי לייצא גיבוי במסך ההגדרות','Saving on this phone failed. Export a backup in Settings');ms=6000}$('#toast').textContent=t;clearTimeout(hush);hush=setTimeout(()=>$('#toast').textContent='',ms)}
 function go(at,id,replace){if(id!==undefined){if(id!==U.id)U.undo=[];U.id=id}U.at=at;U.pt=null;U.pts=[];U.pair=false;if(!replace)history.pushState({at,id:U.id},'');draw();scrollTo(0,0)}
-addEventListener('popstate',e=>{if(sheet.open)sheet.close();leaveCam();U.at=e.state?.at||'home';U.id=e.state?.id??null;if(U.at==='cam')U.at=U.id?'room':'home';if(['room','edit'].includes(U.at)&&!room())U.at='rooms';U.pt=null;U.pts=[];draw()});
+let leaving=0;
+addEventListener('popstate',e=>{
+ leaving=0;if(sheet.open)sheet.close();if(rescue())return toast(L('החדר נשמר','Room saved'));
+ leaveCam();U.at=e.state?.at||'home';const id=e.state?.id??null;if(id!==U.id)U.undo=[];U.id=id;if(U.at==='cam')U.at=U.id?'room':'home';if(['room','edit'].includes(U.at)&&!room())U.at='rooms';U.pt=null;U.pts=[];draw()});
 const head=(t,x='')=>`<header><button class="ic" data-a="back" aria-label="${L('חזרה','Back')}">${icon('back','flipx')}</button><h1>${esc(t)}</h1>${x}</header>`;
 const btn=(a,t,c='',d='')=>`<button class="b ${c}" data-a="${a}" ${d}>${t}</button>`;
 const seg=(o,path,val,opts,c='')=>`<div class="seg ${c}" role="group">${opts.map(([v,t])=>`<button type="button" data-a="seg" data-o="${o}" data-p="${path}" data-v='${JSON.stringify(v)}' aria-pressed="${v===val}">${t}</button>`).join('')}</div>`;
@@ -73,7 +85,7 @@ home(){
  <p>${r?L('בהתרעה נכנסים אל','On an alert, go to'):L('דוגמה. עוד לא נבחר מרחב בבית','Example. No space chosen yet')}</p><p class="to">${r?esc(name(r)):L('לאן נכנסים בהתרעה?','Where do you go on an alert?')}</p>${r?.route.sec!=null?`<p class="num">${L(`${r.route.sec} שניות במסלול שמדדת`,`${r.route.sec} seconds on the route you timed`)}</p>`:''}
  <button class="b wide" data-a="em">${icon('em')}${L('מצב חירום','Emergency mode')}</button></div>
  <ul class="nav">${[['new','scan',L('מדידת חדר','Scan my room'),L('במצלמה או לפי מידות','With the camera or by size')],['rooms','rooms',L('המרחבים שלי','My safe spaces'),S.rooms.length?L(`${S.rooms.length} נשמרו בטלפון`,`${S.rooms.length} saved on this phone`):L('עוד אין חדרים','No rooms yet')],['plan','plan',L('תוכנית המיגון','My protection plan'),L('סדר העדיפות לפי ההנחיות','Order of spaces by official guidance')],['lab','dir',L('ניתוח כיווני','Directional analysis'),L('ניסיוני: איך כיוון האיום משנה את המפה','Experimental: how threat direction changes the map')],['set','set',L('הגדרות','Settings'),L('שפה, גיבוי ומחיקה','Language, backup and deletion')]].map(([to,i,t,d])=>`<li class="${to==='lab'?'exp':''}"><button data-a="go" data-to="${to}">${icon(i)}<span><b>${t}</b><small>${d}</small></span>${icon('go','flipx')}</button></li>`).join('')}</ul>
- ${inst?`<section><h2>${L('להוסיף למסך הבית','Add to the Home Screen')}</h2><p>${L('ב-Safari: כפתור השיתוף ואז "הוספה למסך הבית". כך האפליקציה נפתחת גם בלי אינטרנט והחדרים נשמרים לאורך זמן.','In Safari: the Share button, then "Add to Home Screen". The app then opens offline and keeps your rooms.')}</p></section>`:''}
+ ${inst?`<section><h2>${L('להוסיף למסך הבית','Add to the Home Screen')}</h2><p>${L('ב-Safari: כפתור השיתוף ואז "הוספה למסך הבית". כך האפליקציה נפתחת גם בלי אינטרנט והחדרים נשמרים לאורך זמן. כדאי להוסיף לפני שמזינים חדרים: מה שהוזן ב-Safari עובר רק דרך גיבוי בהגדרות.','In Safari: the Share button, then "Add to Home Screen". The app then opens offline and keeps your rooms. Do it before entering rooms: what you entered in Safari moves only through a backup in Settings.')}</p></section>`:''}
  <p class="dim">${L('כלי אישי להכנה. לא אפליקציה של פיקוד העורף, לא נבדק על ידו ולא שולח התרעות.','A personal preparation tool. Not a Home Front Command app, not reviewed by it, and it sends no alerts.')}</p>`;
 },
 rooms(){
@@ -116,7 +128,7 @@ edit(){
 lab(){
  const r=room()||S.rooms[0];
  if(!r)return head(L('ניתוח כיווני','Directional analysis'))+`<section><div class="exper"><h3>${L('ניסיוני','Experimental')}</h3><p>${EXP()}</p></div><p>${L('כדי לראות מפה צריך חדר אחד לפחות.','You need at least one room to see a map.')}</p>${btn('go',L('הוספת חדר','Add a room'),'go wide','data-to="new"')}</section>`;
- U.id=r.id;const A=mapOf(r,S.a),B=U.pair?mapOf(r,S.b):null,s=S[U.which],M=U.which==='a'?A:B,lay={walls:1,opens:1,objs:1,map:1,from:1,to:1,roles:1,stay:0};
+ if(U.id!==r.id)U.undo=[];U.id=r.id;if(!U.pair)U.which='a';const A=mapOf(r,S.a),B=U.pair?mapOf(r,S.b):null,s=S[U.which],M=U.which==='a'?A:B,lay={walls:1,opens:1,objs:1,map:1,from:1,to:1,roles:1,stay:0};
  return head(L('ניתוח כיווני','Directional analysis'))+`<div class="exper"><p>${EXP()}</p></div>
  ${S.rooms.length>1?`<div class="chips" style="margin-top:12px">${S.rooms.map(q=>`<button data-a="labroom" data-id="${q.id}" aria-pressed="${q.id===r.id}">${esc(name(q))}</button>`).join('')}</div>`:''}
  <div style="margin-top:12px">${U.pair?`<div class="pair">${[['a',A,L('תרחיש א','Scenario A')],['b',B,L('תרחיש ב','Scenario B')]].map(([k,m,t])=>`<div><h3>${t}</h3>${plan(r,{map:m,layers:lay})}<p class="dim num" style="text-align:center">${m.error?'':L(`ממקור ${deg(m.dir.from)}`,`from ${deg(m.dir.from)}`)}</p></div>`).join('')}</div>${!A.error&&!B.error?`<p class="num">${L(`${Math.round(100*Direction.changed(A,B)/Math.max(1,A.cells.length))}% משטח הרצפה עוברים לקבוצה אחרת בין שני התרחישים.`,`${Math.round(100*Direction.changed(A,B)/Math.max(1,A.cells.length))}% of the floor changes group between the two scenarios.`)}</p>`:''}`:plan(r,{id:'tap',map:A,layers:lay,pts:U.pts})}</div>
@@ -124,7 +136,7 @@ lab(){
  <section><h2>${L('מאיפה מגיע האיום','Where the threat comes from')}</h2>${U.pair?`<div class="seg exp" role="group">${[['a',L('תרחיש א','Scenario A')],['b',L('תרחיש ב','Scenario B')]].map(([k,t])=>`<button data-a="which" data-v="${k}" aria-pressed="${U.which===k}">${t}</button>`).join('')}</div>`:''}
  <div class="chips">${[['iran',L('איראן','Iran')],['east',L('מזרח','East')],['west',L('מערב','West')],['north',L('צפון','North')],['south',L('דרום','South')],['custom',L('כיוון אחר','Other')]].map(([k,t])=>`<button data-a="scen" data-v="${k}" aria-pressed="${s.kind===k}">${t}</button>`).join('')}</div>
  ${s.kind==='iran'?`<p class="dim">${L('איראן היא גזרה רחבה, לא נקודה. מישראל היא נפרשת על עשרות מעלות. בוחרים עיר כנקודת ייחוס גאוגרפית בלבד, לא כאתר שיגור.','Iran is a wide sector, not a point. Seen from Israel it spans tens of degrees. The city is only a geographic reference, not a launch site.')}</p><div class="two">${choose(L('נקודת ייחוס','Reference point'),'sc','ref',s.ref,[['tehran',L('טהרן','Tehran')],['tabriz',L('תבריז','Tabriz')],['kermanshah',L('כרמאנשאה','Kermanshah')],['shiraz',L('שיראז','Shiraz')]])}${choose(L('המיקום שלך','Your location'),'home','city',homeCity(),[[null,S.home&&!homeCity()?L('המיקום שנמדד','Measured location'):L('לא נבחר','Not chosen')],['jerusalem',L('ירושלים','Jerusalem')],['telaviv',L('תל אביב','Tel Aviv')],['haifa',L('חיפה','Haifa')],['beersheva',L('באר שבע','Beersheba')],['tiberias',L('טבריה','Tiberias')],['eilat',L('אילת','Eilat')]])}</div>${btn('locate',L('לפי המיקום של הטלפון','Use this phone’s location'))}`:''}
- <label class="f">${L('כיוון המקור במעלות','Source direction in degrees')}<small>${s.fix!=null&&s.kind!=='custom'?L('תוקן ידנית','corrected by hand'):L('0 צפון, 90 מזרח, 180 דרום, 270 מערב','0 north, 90 east, 180 south, 270 west')}</small><input type="range" id="bear" min="0" max="359" step="1" value="${M.error==='home'?s.deg:Math.round(Direction.resolve(s,S.home).from)}"></label>${s.fix!=null&&s.kind!=='custom'?btn('unfix',L('ביטול התיקון','Remove the correction')):''}
+ <label class="f">${L('כיוון המקור במעלות','Source direction in degrees')}<small>${s.fix!=null&&s.kind!=='custom'?L('תוקן ידנית','corrected by hand'):L('0 צפון, 90 מזרח, 180 דרום, 270 מערב','0 north, 90 east, 180 south, 270 west')}</small><input type="range" id="bear" min="0" max="359" step="1" value="${Math.round(Direction.resolve(s,S.home)?.from??s.deg)}"></label>${s.fix!=null&&s.kind!=='custom'?btn('unfix',L('ביטול התיקון','Remove the correction')):''}
  <label class="f">${L('כמה הכיוון עשוי לסטות לכל צד','How far the direction may vary to each side')}<small class="num" id="uncv">±${s.unc}°</small><input type="range" id="unc" min="0" max="60" step="5" value="${s.unc}"></label></section>
  <section><div class="row">${btn('pair',U.pair?L('חזרה למפה אחת','Back to one map'):L('השוואת שני תרחישים','Compare two scenarios'))}</div>${U.pair?'':`<h2>${L('השוואת נקודות','Compare points')}</h2><p class="dim">${L('נוגעים בעד שלוש נקודות על המפה.','Tap up to three points on the map.')}</p>${U.pts.length&&!A.error?`<div style="overflow-x:auto"><table><tr><th></th>${Object.values(CATS()).map(t=>`<th>${t}</th>`).join('')}</tr>${U.pts.map((p,i)=>{const f=A.at(p),q=n=>Math.round(100*n/f.lines)+'%';return`<tr class="num"><th>${i+1}</th><td>${q(f.open)}</td><td>${q(f.object)}</td><td>${q(f.wall+f.ceiling+f.indoor)}</td><td>${q(f.unknown)}</td></tr>`}).join('')}</table></div><p class="dim">${L('האחוזים הם חלק מהקווים שנבדקו, לא סיכוי לפגיעה ולא ציון בטיחות.','Percentages are shares of the lines checked, not a chance of harm and not a safety score.')}</p>${btn('clearpts',L('ניקוי הנקודות','Clear points'))}`:''}`}</section>
  <section><details><summary>${L('איך זה מחושב ומה זה לא יודע','How it works and what it cannot know')}</summary><p>${L('מכל נקודה בגובה 80 ס״מ נשלחים קווים ישרים לעבר המקור. הם מכסים את הסטייה שבחרת ועוד אי הדיוק של המצפן, ובגובה הם מכסים טווח קבוע של 0 עד 75 מעלות, כי זווית הירידה לא ידועה. זה טווח בדיקה, לא תחזית.','From each point, 80 cm above the floor, straight lines go toward the source. They cover the variation you chose plus the compass error, and a fixed range of 0 to 75 degrees upward, because the descent angle is not known. It is a range to check, not a forecast.')}</p><p style="margin-top:8px">${L('המודל לא יודע דבר על הדף, רסיסים, חדירה, חוזק קירות או נקודת הפגיעה. פיצוץ יכול לקרות בכל צד של הבית, ורסיסי יירוט נופלים בפיזור אקראי. חפץ גדול שמסתיר קו הוא מכשול גאומטרי, לא מחסה.','The model knows nothing about blast, fragments, penetration, wall strength or the point of impact. An explosion can happen on any side of the home, and interception debris falls at random. A large object that blocks a line is a geometric obstacle, not a shelter.')}</p></details></section>`;
@@ -177,12 +189,24 @@ function camView(){
  const text={flat:L('מחזיקים את הטלפון שטוח, מסך כלפי מעלה, ומסתובבים לאט','Hold the phone flat, screen up, and turn slowly'),corners:L('מכוונים אל פינה על הרצפה ומסמנים. ממשיכים לפי הסדר סביב החדר','Aim at a floor corner and mark it. Go around the room in order'),opens:c.p1?L('עכשיו אל הפינה הנגדית למעלה','Now the opposite upper corner'):L('מכוונים אל הפינה התחתונה של דלת או חלון','Aim at a lower corner of a door or window'),scan:L('מסובבים את הטלפון לאט. גם לרצפה, גם לתקרה','Turn the phone slowly. Cover the floor and ceiling too'),live:L('מזיזים את הטלפון לאט. הקווים הם התוכנית שלך','Move the phone slowly. The lines are your plan')}[c.step];
  return`<div class="cam"><video playsinline muted autoplay></video>${['live','scan'].includes(c.step)?'<canvas id="ov"></canvas>':''}${c.step==='scan'?'<canvas class="mini map" id="mini3"></canvas>':''}<div class="bar"><p>${text}</p><button class="ic" data-a="back" aria-label="${L('סגירה','Close')}">${icon('x')}</button></div>
  ${['corners','opens'].includes(c.step)?`<svg class="aim" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4v20M32 40v20M4 32h20M40 32h20"/><circle cx="32" cy="32" r="2" fill="#fff"/></svg><div class="mini" id="mini"></div>`:''}
- <div class="panel"><p class="read num" id="read" role="status">&nbsp;</p>${{flat:`<div class="row">${btn('camnext',L('המשך','Continue'),'go','id="next" disabled')}${btn('camskip',L('בלי מצפן','Skip the compass'))}</div>`,
+ <div class="panel"><p class="read num" id="read">&nbsp;</p>${{flat:`<div class="row">${btn('camnext',L('המשך','Continue'),'go','id="next" disabled')}${btn('camskip',L('בלי מצפן','Skip the compass'))}</div>`,
  corners:`<div class="row">${btn('mark',L('סימון פינה','Mark corner'),'go','id="mark"')}${btn('unmark',L('ביטול','Undo'),'',c.pts.length?'':'disabled')}</div><label class="chk"><input type="checkbox" id="missing" ${c.missNext?'checked':''}>${L('הצד עד הפינה הבאה לא נראה מכאן','The side to the next corner is not visible from here')}</label>${btn('camclose',L(`סגירת החדר (${c.pts.length} פינות)`,`Close the room (${c.pts.length} corners)`),'',Geo.simple(c.pts)?'':'disabled')}`,
  opens:`<div class="seg" role="group">${Object.entries(OPEN()).map(([k,t])=>`<button data-a="okind" data-v="${k}" aria-pressed="${c.kind===k}">${t}</button>`).join('')}</div><div class="row">${btn('omark',c.p1?L('סימון פינה עליונה','Mark upper corner'):L('סימון פינה תחתונה','Mark lower corner'),'go','id="mark"')}${btn('camscan',L(`המשך לסריקה (${c.room?.opens.length||0} פתחים)`,`Go on to scan (${c.room?.opens.length||0} openings)`))}</div>`,
  scan:`<progress id="done" max="1" value="0" aria-label="${L('כמה נסרק','Scanned so far')}"></progress><p class="dim">${L('הדמיה לפי זווית הטלפון והקירות שסימנת. התמונה לא נשמרת.','A simulation from the phone angle and the walls you marked. The picture is not saved.')}</p>${btn('camsave',L('סיום ושמירה','Finish and save'),'wide','id="fin"')}`,
  live:`<label class="f">${L('התאמת גודל התמונה','Match the picture size')}<input type="range" id="fov" min="50" max="85" value="${c.fov}"></label><p class="dim">${L('הצגה משוערת. המקור מוצג על קו האופק כי זווית הירידה לא ידועה.','Approximate view. The source sits on the horizon because the descent angle is not known.')}</p>`}[c.step]}</div></div>`;
 }
+/* A room whose corners were all marked is kept when the camera closes for any reason. */
+function rescue(){
+ const c=U.c,r=U.at==='cam'&&c.m==='measure'&&c.room;if(!r)return false;
+ leaveCam();if(c.bits?.some(Boolean))r.scan={at:c.at,eye:c.eye,bits:Scan.pack(c.bits)};
+ put(r);if(!S.main){S.main=r.id;save()}U.at='room';U.id=r.id;U.undo=[];U.pt=null;U.tab='3d';history.replaceState({at:'room',id:r.id},'');draw();return true;
+}
+/* A call, a locked screen or another app. The phone may start a new yaw frame afterwards, so corners from before are dropped. */
+function cut(){
+ if(U.at!=='cam')return;if(rescue())return toast(L('המדידה נקטעה. החדר נשמר','The measurement was interrupted. The room was saved'),5000);
+ const c=U.c,had=c.pts.length;leaveCam();Object.assign(c,{step:'start',pts:[],miss:[],p1:null,now:null});draw();if(had)toast(L('המדידה נקטעה. מסמנים את הפינות מההתחלה','The measurement was interrupted. Mark the corners again'),5000);
+}
+Cam.lost=cut;
 function leaveCam(){Cam.stop();Sense.stop();cancelAnimationFrame(U.raf);U.raf=0}
 async function camGo(){
  const c=U.c,ok=await Sense.start();if(U.at!=='cam')return leaveCam();
@@ -197,6 +221,7 @@ function camStep(step){const v=$('.cam video');U.c.step=step;draw();if(v){const 
 function tick(){
  if(U.at!=='cam')return;U.raf=requestAnimationFrame(tick);
  const c=U.c,a=Sense.att,t=$('#read');if(!a||!t)return;
+ if(Date.now()-Sense.seen>1500){c.now=null;if($('#mark'))$('#mark').disabled=true;t.textContent=L('החיישן הפסיק להגיב. להזיז מעט את הטלפון','The motion sensor stopped. Move the phone a little');return}
  if(c.step==='flat'){
   const g=Sense.aligner,q=g.result;t.textContent=!Sense.flat?L('להשכיב את הטלפון','Lay the phone flat'):g.state==='ready'?L(`צפון נמצא, ±${Math.round(q.acc)}°`,`North found, ±${Math.round(q.acc)}°`):g.state==='noisy'?L('המצפן לא יציב. להתרחק ממתכת','The compass is unsteady. Move away from metal'):Geo.known(Sense.acc)?L('קורא מצפן...','Reading the compass...'):L('אין נתוני מצפן','No compass data');
   $('#next').disabled=!q;
@@ -217,7 +242,7 @@ function overlay(a,t){
  const f=Math.max(v.videoWidth,v.videoHeight)/2/Math.tan(c.fov/2*Geo.RAD)*Math.max(W/v.videoWidth,H/v.videoHeight),off=Sense.aligner.result?.offset;
  if(off==null&&!c.room)return;
  const sh=c.room?0:r.north.axis-off; /* a room just measured still uses the phone's own yaw */
- const eye=c.at,view=(px,y,pz)=>{const q={x:px-eye.x,z:pz-eye.z},l=Geo.len(q),yaw=(Geo.angle(q.x,q.z)+sh)*Geo.RAD,w=[Math.sin(yaw)*l,Math.cos(yaw)*l,y-c.eye],m=k=>w[0]*k[0]+w[1]*k[1]+w[2]*k[2];return[m(a.right),m(a.top),m(a.back)]};
+ const scrn=Geo.upright(a,screen.orientation?.angle??window.orientation??0),eye=c.at,view=(px,y,pz)=>{const q={x:px-eye.x,z:pz-eye.z},l=Geo.len(q),yaw=(Geo.angle(q.x,q.z)+sh)*Geo.RAD,w=[Math.sin(yaw)*l,Math.cos(yaw)*l,y-c.eye],m=k=>w[0]*k[0]+w[1]*k[1]+w[2]*k[2];return[m(scrn.right),m(scrn.top),m(scrn.back)]};
  const scr=p=>[W/2+p[0]*f/p[2],H/2-p[1]*f/p[2]],seg3=(p,q,col,w)=>{const N=.05;if(p[2]<N&&q[2]<N)return;const cut=(i,o)=>{const s=(N-i[2])/(o[2]-i[2]);return i.map((n,k)=>n+(o[k]-n)*s)};if(p[2]<N)p=cut(p,q);if(q[2]<N)q=cut(q,p);const A=scr(p),B=scr(q);x.strokeStyle=col;x.lineWidth=w;x.beginPath();x.moveTo(...A);x.lineTo(...B);x.stroke()};
  r.walls.forEach((_,i)=>{const[p,q]=Geo.ends(r,i);seg3(view(p.x,0,p.z),view(q.x,0,q.z),'#fff',3);seg3(view(p.x,r.h,p.z),view(q.x,r.h,q.z),'#ffffffa0',2);seg3(view(p.x,0,p.z),view(p.x,r.h,p.z),'#ffffffa0',2)});
  for(const o of r.opens){const p=Geo.along(r,o.wall,o.c-o.w/2),q=Geo.along(r,o.wall,o.c+o.w/2),k=[view(p.x,o.sill,p.z),view(q.x,o.sill,q.z),view(q.x,o.sill+o.h,q.z),view(p.x,o.sill+o.h,p.z)];k.forEach((s,i)=>seg3(s,k[(i+1)%4],'#8fe3bb',3))}
@@ -245,10 +270,21 @@ function sweep(x,W,H,view,scr,yaw,pitch,t,r){
 function scanStart(){const c=U.c,r=c.room||room();c.bits=Scan.blank();c.born=[];c.hits=[];c.told=0;c.last=performance.now();c.max=Math.max(2,...r.pts.map(p=>Geo.dist(p,c.at)));camStep('scan')}
 
 /* ---------- drawing ---------- */
+/* Redrawing replaces the focused control. This finds the same one again, so a screen reader or a keyboard keeps its place. */
+let drawn='';
+function refocus(root){
+ const f=document.activeElement,own=f!==root&&root.contains(f),q=!own?'':f.id?'#'+CSS.escape(f.id):f.dataset.a?Object.entries(f.dataset).map(([k,v])=>`[data-${k}="${CSS.escape(v)}"]`).join(''):'',at=U.at+U.id;
+ return()=>{const e=q&&at===drawn&&root.querySelector(q)||q&&root===sheet&&root.querySelector(q);if(!e)return false;e.focus({preventScroll:true});return true};
+}
+/* Leaving a field redraws the screen while the finger may already be on a button. The redraw waits for that tap to finish. */
+let held=false,lazy=false,due=false;
+const flush=()=>setTimeout(()=>{if(due&&!held){due=false;draw()}});
+addEventListener('pointerdown',()=>{held=true},true);for(const k of['pointerup','pointercancel'])addEventListener(k,()=>{held=false;flush()},true);
 function draw(){
+ if(lazy){due=true;return flush()}due=false;
  document.documentElement.lang=LANG;document.documentElement.dir=LANG==='he'?'rtl':'ltr';document.body.classList.toggle('em',U.at==='em');
  if(['room','edit'].includes(U.at)&&!room())U.at='rooms';
- const f=document.activeElement?.id;app.innerHTML=V[U.at]();if(f)document.getElementById(f)?.focus({preventScroll:true});
+ const back=refocus(app);app.innerHTML=V[U.at]();const at=U.at+U.id;if(!back()&&drawn&&drawn!==at&&!sheet.open){const h=app.querySelector('h1');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}}drawn=at;
  $('meta[name=theme-color]').content=U.at==='em'||U.at==='home'?'#00643c':matchMedia('(prefers-color-scheme:dark)').matches?'#0f1412':'#ffffff';
  if(U.at==='room'&&U.tab==='3d'){
   const r=room(),map=U.lay.map||U.lay.from||U.lay.to?mapOf(r,S.a):null;let v,q=0;const cv=$('#v3'),paint=()=>{v=view3d(cv,r,{cam:U.cam,layers:U.lay,map,pts:U.pt?[U.pt]:[]})};paint();
@@ -263,6 +299,7 @@ function put(r){r.at=Date.now();const i=S.rooms.findIndex(q=>q.id===r.id);i<0?S.
 function change(f,quiet){
  const r=room(),q=structuredClone(r);if(f(q)===false)return false;
  if(!Geo.simple(q.pts)){toast(L('כך הקירות מצטלבים','That would make the walls cross'));return false}
+ if(q.scan&&!Geo.inside(q.pts,q.scan.at))delete q.scan;
  Geo.fit(q);if(q.stay&&!Geo.inside(q.pts,q.stay)){q.stay=null;toast(L('נקודת השהייה יצאה מהחדר ונמחקה','The staying point fell outside the room and was removed'))}
  keep(r);put(q);if(!quiet)draw();return true;
 }
@@ -270,8 +307,8 @@ function setLen(r,i,l){const[a,b]=Geo.ends(r,i),o=Geo.dist(a,b),n=r.pts.length,d
 
 /* ---------- sheets ---------- */
 let build=null;
-function open(title,body){build=()=>`<div class="head"><h2>${title}</h2><button class="ic" data-a="close" aria-label="${L('סגירה','Close')}">${icon('x')}</button></div><div class="body">${body()}</div>`;sheet.innerHTML=build();if(!sheet.open)sheet.showModal()}
-const again=()=>{if(sheet.open&&build){const f=document.activeElement?.id,y=sheet.scrollTop;sheet.innerHTML=build();sheet.scrollTop=y;if(f)document.getElementById(f)?.focus()}};
+function open(title,body){build=()=>`<div class="head"><h2>${title}</h2><button class="ic" data-a="close" aria-label="${L('סגירה','Close')}">${icon('x')}</button></div><div class="body">${body()}</div>`;sheet.innerHTML=build();sheet.setAttribute('aria-label',title);if(!sheet.open)sheet.showModal()}
+const again=()=>{if(sheet.open&&build){const back=refocus(sheet),y=sheet.scrollTop;sheet.innerHTML=build();sheet.scrollTop=y;back()}};
 sheet.addEventListener('close',()=>{build=null;if(U.sensing){Sense.stop();clearInterval(U.sensing);U.sensing=0}if(U.watch){clearInterval(U.watch);U.watch=0}U.sel=null;draw()});
 sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.close()});
 const wallSheet=i=>{U.sel=i;draw();open(`${L('קיר','Wall')} ${i+1}`,()=>{const r=room(),w=r.walls[i];if(!w)return'';return field(L('אורך במטרים','Length in metres'),`wall:${i}`,'len',Geo.wallLen(r,i).toFixed(2),numeric(.3,60))+`<fieldset><legend>${L('מה יש בצד השני','What is on the other side')}</legend>${seg(`wall:${i}`,'side',w.side,[['in',L('פנים הבניין','Inside the building')],['out',L('חוץ','Outside')],[null,L('לא ידוע','Not known')]])}</fieldset>`+choose(L('ממה הקיר עשוי','What the wall is made of'),`wall:${i}`,'mat',w.mat,[[null,L('לא ידוע','Not known')],['concrete',L('בטון','Concrete')],['block',L('בלוקים','Blocks')],['drywall',L('גבס','Drywall')],['wood',L('עץ','Wood')],['glass',L('זכוכית','Glass')],['other',L('אחר','Other')]])+`<label class="chk"><input type="checkbox" data-o="wall:${i}" data-p="miss" ${w.miss?'checked':''}>${L('הצד הזה לא נמדד','This side was not measured')}</label><h3>${L('דלתות וחלונות','Doors and windows')}</h3>${r.opens.filter(o=>o.wall===i).map(o=>btn('open',`${OPEN()[o.kind]}, ${m1(o.w)} ${L('מ׳','m')}`,'wide',`data-id="${o.id}"`)).join('')}<div class="row">${btn('addopen',L('הוספת דלת','Add a door'),'',`data-i="${i}" data-v="door"`)}${btn('addopen',L('הוספת חלון','Add a window'),'',`data-i="${i}" data-v="window"`)}</div><div class="row">${btn('split',L('הוספת פינה באמצע','Add a corner here'),'',`data-i="${i}"`)}${r.pts.length>3?btn('drop',L('הסרת הפינה שבתחילתו','Remove its first corner'),'',`data-i="${i}"`):''}</div>`})};
@@ -293,6 +330,8 @@ function write(o,p,v){
  if(o==='sc'){S[U.which][p]=v;S[U.which].fix=null;save();return draw()}
  if(o==='home'){S.home=v?Direction.HOMES[v]:null;save();return draw()}
  if(o==='north'){if(v!=null)setNorth(v,10,'manual');return}
+ const fl=p==='facts.floor'||p==='facts.floors'?{...room().facts,[p.slice(6)]:v}:null;
+ if(fl&&fl.floor!=null&&fl.floors!=null&&fl.floor>=fl.floors){toast(L('הקומה גבוהה ממספר הקומות בבניין','The floor is above the number of floors in the building'),5000);return again()}
  change(r=>{
   if(p==='len')return setLen(r,+o.split(':')[1],v);
   const t=target(r,o);if(!t)return false;
@@ -301,28 +340,29 @@ function write(o,p,v){
   assign(t,p,v);if(p==='kind'&&v==='window'&&t.sill===0){t.sill=1;t.h=Math.min(t.h,1)}
  });
 }
-document.addEventListener('change',e=>{
+document.addEventListener('change',e=>{lazy=true;try{changed(e)}finally{lazy=false}});
+function changed(e){
  const t=e.target;if(t.id==='imp')return load(t.files[0]);if(t.id==='missing'){U.c.missNext=t.checked;return}
  const{o,p}=t.dataset;if(!o)return;
  if(t.type==='checkbox')return write(o,p,t.checked);
  if(t.type==='number'){
   const v=t.value===''?null:+t.value,optional=/floor|sec|alert|deg/.test(p);
-  if(v==null&&!optional||v!=null&&(!Number.isFinite(v)||v<+t.min||v>+t.max)){toast(L(`מספר בין ${t.min} ל-${t.max}`,`A number from ${t.min} to ${t.max}`));t.value=t.defaultValue;return}
+  if(t.validity.badInput||v==null&&!optional||v!=null&&(!Number.isFinite(v)||v<+t.min||v>+t.max)){toast(L(`מספר בין ${t.min} ל-${t.max}`,`A number from ${t.min} to ${t.max}`));t.value=t.defaultValue;return}
   const n=v!=null&&+t.step===1?Math.round(v):v;return write(o,p,n);
  }
  write(o,p,t.tagName==='SELECT'?t.value||null:t.value.trim());
-});
+}
 let slide=0;document.addEventListener('input',e=>{
  const t=e.target;if(t.id==='fov'){U.c.fov=+t.value;return}
  if(t.id!=='bear'&&t.id!=='unc')return;const s=S[U.which];
  if(t.id==='unc')s.unc=+t.value;else if(s.kind==='custom')s.deg=+t.value;else s.fix=+t.value;
  /* The slider element must survive a drag, so only the drawing and the numbers are replaced while it moves. */
- if(!slide)slide=requestAnimationFrame(()=>{slide=0;const r=room(),m=mapOf(r,S.a),lay={walls:1,opens:1,objs:1,map:1,from:1,to:1,roles:1};if(U.pair){const g=app.querySelectorAll('.pair svg');[S.a,S.b].forEach((q,i)=>g[i].outerHTML=plan(r,{map:mapOf(r,q),layers:lay}))}else $('#tap').outerHTML=plan(r,{id:'tap',map:m,layers:lay,pts:U.pts});const d=Direction.resolve(s,S.home);if(d&&$('#dfrom')){$('#dfrom').textContent=`${deg(d.from)}, ${compassWord(d.from)}`;$('#dto').textContent=`${deg(d.to)}, ${compassWord(d.to)}`}$('#uncv').textContent=`±${s.unc}°`});
+ if(!slide)slide=requestAnimationFrame(()=>{slide=0;if(U.at!=='lab'||!room())return;const r=room(),m=mapOf(r,S.a),lay={walls:1,opens:1,objs:1,map:1,from:1,to:1,roles:1};if(U.pair){const g=app.querySelectorAll('.pair svg');[S.a,S.b].forEach((q,i)=>g[i].outerHTML=plan(r,{map:mapOf(r,q),layers:lay}))}else $('#tap').outerHTML=plan(r,{id:'tap',map:m,layers:lay,pts:U.pts});const d=Direction.resolve(s,S.home);if(d&&$('#dfrom')){$('#dfrom').textContent=`${deg(d.from)}, ${compassWord(d.from)}`;$('#dto').textContent=`${deg(d.to)}, ${compassWord(d.to)}`}$('#uncv').textContent=`±${s.unc}°`});
 });
 document.addEventListener('change',e=>{if(e.target.id==='bear'||e.target.id==='unc'){save();draw()}});
 
 const ACT={
- back(){history.state?.at?history.back():go('home',undefined,true)},home(){U.em='home';go('home')},em(){U.em='home';go('em')},go(d){go(d.to,d.id)},close(){sheet.close()},
+ back(){if(leaving)return;if(!history.state?.at)return go('home',undefined,true);leaving=setTimeout(()=>leaving=0,600);history.back()},home(){U.em='home';go('home')},em(){U.em='home';go('em')},go(d){go(d.to,d.id)},close(){sheet.close()},
  tab(d){if(d.v==='live'||d.v==='scan'){const r=room();if(!r.north)return toast(L('קודם קובעים צפון','Set north first'));return ACT.cam({m:d.v})}U.tab=d.v;draw()},
  layer(d){U.lay[d.v]=U.lay[d.v]?0:1;draw()},shape(d){U.n.shape=d.v;draw()},
  make(){const{w,d,h,shape}=U.n,p=shape==='box'?[[0,0],[w,0],[w,d],[0,d]]:[[0,0],[w,0],[w,d/2],[w/2,d/2],[w/2,d],[0,d]],r=Geo.room(p.map(([x,z])=>({x,z})),{h});put(r);if(!S.main)S.main=r.id,save();U.n=null;go('room',r.id,true);history.replaceState({at:'room',id:r.id},'');factsSheet()},
@@ -341,16 +381,16 @@ const ACT={
  yes(){const f=U.yes;U.yes=null;sheet.close();f?.()},
  stay(){const p=U.pt;if(change(r=>{r.stay=p}))toast(L('נקודת השהייה נשמרה','Staying point saved'))},
  suggest(){const r=room(),p=guide&&Safety.suggest(guide,r);if(!p)return toast(L('אין עדיין מספיק מידע. צריך סוג מרחב, דלת מסומנת וקיר פנימי מסומן','Not enough information yet. Set the type, a door and an inner wall'),5000);U.pt=p;draw();toast(L('נקודה שעומדת בכללי הישיבה, הרחוקה ביותר מפתחים. הבחירה ביניהן היא של האפליקציה','A point that meets the sitting rules, farthest from openings. Choosing among such points is the app’s own step'),6000)},
- labroom(d){U.id=d.id;U.pts=[];draw()},which(d){U.which=d.v;draw()},scen(d){Object.assign(S[U.which],{kind:d.v,fix:null});save();draw()},unfix(){S[U.which].fix=null;save();draw()},
+ labroom(d){U.id=d.id;U.undo=[];U.pts=[];draw()},which(d){U.which=d.v;draw()},scen(d){Object.assign(S[U.which],{kind:d.v,fix:null});save();draw()},unfix(){S[U.which].fix=null;save();draw()},
  pair(){U.pair=!U.pair;U.which='a';draw()},clearpts(){U.pts=[];draw()},
  locate(){if(!navigator.geolocation)return toast(L('אין גישה למיקום','Location is not available'));navigator.geolocation.getCurrentPosition(p=>{S.home=[+p.coords.latitude.toFixed(2),+p.coords.longitude.toFixed(2)];save();draw()},()=>toast(L('המיקום לא התקבל. אפשר לבחור עיר','No location. You can choose a city')),{timeout:15000,maximumAge:6e5})},
  main(d){S.main=d.id;if(S.backup===d.id)S.backup=null;save();draw()},backup(d){S.backup=d.id;if(S.main===d.id)S.main=null;save();draw()},swap(){[S.main,S.backup]=[S.backup,S.main];save();draw()},
  emw(d){U.em=d.v;draw()},emx(){const r=room(S.main),m=mapOf(r,S.a);$('#emx').innerHTML=m.error?`<p>${WHY()[m.error]}</p>`:plan(r,{map:m})+legend()},
  lang(d){LANG=S.lang=d.v;save();draw()},card,export:backup,
  wipe(){ask(L('למחוק הכול?','Delete everything?'),L('כל החדרים, התוכנית והמיקום יימחקו מהטלפון. אי אפשר לשחזר בלי קובץ גיבוי.','All rooms, the plan and the location will be removed from this phone. Without a backup file this cannot be undone.'),L('מחיקת הכול','Delete all'),()=>{try{localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-damaged')}catch{}S=blank();S.lang=LANG;U.id=null;U.undo=[];go('home',null,true)})},
- clock(){if(U.watch){clearInterval(U.watch);U.watch=0;const s=Math.ceil((Date.now()-U.t0)/1000);write('room','route.sec',s)}else{U.t0=Date.now();U.watch=setInterval(()=>{const c=$('#clock');if(c)c.textContent=Math.floor((Date.now()-U.t0)/1000)},250)}again()},
+ clock(){if(U.watch){clearInterval(U.watch);U.watch=0;const s=Math.min(3600,Math.max(0,Math.ceil((Date.now()-U.t0)/1000)));write('room','route.sec',s)}else{U.t0=Date.now();U.watch=setInterval(()=>{const c=$('#clock');if(c)c.textContent=Math.floor((Date.now()-U.t0)/1000)},250)}again()},
  nwall(d){U.nw=+d.i;again()},
- async nstart(){if(!await Sense.start())return toast(L('אין גישה למצפן. אפשר להזין ידנית','No compass access. You can enter it by hand'),4000);if(!sheet.open)return Sense.stop();
+ async nstart(){if(U.starting||U.sensing)return;U.starting=true;const on=await Sense.start();U.starting=false;if(!on)return toast(L('אין גישה למצפן. אפשר להזין ידנית','No compass access. You can enter it by hand'),4000);if(!sheet.open)return Sense.stop();
   U.sensing=setInterval(()=>{const c=$('#comp'),g=Sense.aligner,q=g.result,a=Sense.att;if(!c||!a)return;const b=q&&Geo.norm(Geo.yawOf(a.top)+q.offset);c.textContent=!Sense.flat?L('להשכיב את הטלפון','Lay the phone flat'):!q?Geo.known(Sense.acc)?L('קורא מצפן...','Reading the compass...'):L('אין נתוני מצפן בטלפון הזה','No compass data on this phone'):`${deg(b)} ${compassWord(b)}, ±${Math.round(q.acc)}°${g.state==='noisy'?L('. לא יציב, להתרחק ממתכת','. Unsteady, move away from metal'):''}`;const s=$('#nsave');if(s)s.disabled=!q||!Sense.flat;U.nb=b;U.na=q?.acc},120);again()},
  nsave(){if(setNorth(U.nb,U.na,'compass'))sheet.close()},
  cam(d){const r=d.m==='measure'?null:room(),b=r&&Geo.bounds(r.pts),mid=r&&{x:(b.x0+b.x1)/2,z:(b.z0+b.z1)/2},in_=p=>Geo.inside(r.pts,p)?p:Geo.cells(r).sort((p,q)=>Geo.dist(p,mid)-Geo.dist(q,mid))[0]||r.pts[0];U.c={m:d.m,step:'start',eye:1.4,pts:[],miss:[],missNext:false,kind:'door',fov:66,at:r&&(U.pt||d.m==='live'&&r.stay||in_(mid))};U.at='cam';history.pushState({at:'cam',id:U.id},'');draw();scrollTo(0,0)},
@@ -360,7 +400,7 @@ const ACT={
  camclose(){const c=U.c,g=Sense.aligner.result;c.room=Geo.room(c.pts.map(p=>({...p})),{how:'camera',north:g&&!c.skip?{axis:g.offset,acc:g.acc,how:'compass'}:null});c.room.walls.forEach((w,i)=>w.miss=!!c.miss[i]);if(c.missNext)c.room.walls.at(-1).miss=true;camStep('opens')},
  okind(d){U.c.kind=d.v;camStep('opens')},
  omark(){const c=U.c,h=c.now;if(!h)return;if(!c.p1){c.p1=h;return camStep('opens')}const p=c.p1;c.p1=null;if(p.wall!==h.wall||Math.abs(p.at-h.at)<.2||h.y-p.y<.2)toast(L('שתי הפינות צריכות להיות על אותו קיר, אחת למטה ואחת למעלה. מסמנים שוב','Both corners must be on the same wall, one low and one high. Mark again'),5000);else{const low=c.kind==='window'?Math.max(0,p.y):0;c.room.opens.push({id:Geo.uid(),wall:p.wall,kind:c.kind,c:(p.at+h.at)/2,w:Math.abs(p.at-h.at),sill:low,h:Math.min(6,h.y-low),by:'camera'})}camStep('opens')},
- camsave(){const c=U.c,r=c.room,s=c.bits?.some(Boolean)?{at:c.at,eye:c.eye,bits:Scan.pack(c.bits)}:null;leaveCam();U.tab='3d';U.lay.scan=1;if(!r){if(s)change(q=>{q.scan=s},true);return history.back()}if(s)r.scan=s;put(r);if(!S.main)S.main=r.id,save();U.at='room';U.id=r.id;U.undo=[];history.replaceState({at:'room',id:r.id},'');draw();toast(s?L('החדר נשמר. אפשר לסובב אותו באצבע','Room saved. Turn it with a finger'):L('החדר נשמר','Room saved'))}
+ camsave(){const c=U.c,s=c.bits?.some(Boolean);if(leaving)return;U.tab='3d';U.lay.scan=1;if(!c.room){if(s)change(q=>{q.scan={at:c.at,eye:c.eye,bits:Scan.pack(c.bits)}},true);return ACT.back()}rescue();toast(s?L('החדר נשמר. אפשר לסובב אותו באצבע','Room saved. Turn it with a finger'):L('החדר נשמר','Room saved'))}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&!b.disabled&&ACT[b.dataset.a])ACT[b.dataset.a](b.dataset)});
 app.addEventListener('click',e=>{const s=e.target.closest('svg#tap');if(!s)return;const r=room(),p=svgPoint(s,e);if(!Geo.inside(r.pts,p))return;if(U.at==='lab'){U.pts=[...U.pts.slice(-2),p]}else U.pt=p;draw();if(U.at==='room')$('#point').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
@@ -386,7 +426,7 @@ async function give(blob,file,box){
 }
 function backup(){const d=new Date,p=n=>String(n).padStart(2,'0');give(new Blob([JSON.stringify(S)],{type:'application/json'}),`safespace-${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}.json`,$('#out'))}
 async function load(f){
- if(!f)return;let d;try{if(f.size>5e6)throw 0;d=clean(JSON.parse(await f.text()))}catch{return toast(L('זה לא קובץ גיבוי של SafeSpace','This is not a SafeSpace backup'),4000)}
+ if(!f)return;$('#imp').value='';let d;try{if(f.size>5e6)throw 0;d=clean(JSON.parse(await f.text()))}catch{return toast(L('זה לא קובץ גיבוי של SafeSpace','This is not a SafeSpace backup'),4000)}
  ask(L('לטעון את הגיבוי?','Load this backup?'),L(`הקובץ מכיל ${d.rooms.length} חדרים. הוא יחליף את ${S.rooms.length} החדרים שבטלפון.`,`The file has ${d.rooms.length} rooms. It will replace the ${S.rooms.length} rooms on this phone.`)+(d.lost?` ${L(`${d.lost} חדרים פגומים לא ייטענו.`,`${d.lost} damaged rooms will be left out.`)}`:''),L('טעינה','Load'),()=>{S=d;LANG=S.lang;U.id=null;U.undo=[];save();go('rooms',null,true)});
 }
 function card(){
@@ -399,10 +439,14 @@ function card(){
 }
 
 /* ---------- start ---------- */
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&U.at==='cam'){leaveCam();U.c.step='start';draw()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cut()});
 history.replaceState({at:'home',id:null},'');if(new URLSearchParams(location.search).has('em'))U.at='em';
 draw();ready.then(()=>{if(!sheet.open&&U.at!=='cam')draw()});
 if(broken)toast(L('הנתונים השמורים היו פגומים. עותק שלהם נשמר בצד','Saved data was damaged. A copy was set aside'),6000);else if(S.lost)toast(L(`${S.lost} חדרים פגומים לא נטענו`,`${S.lost} damaged rooms were not loaded`),6000);
 navigator.storage?.persist?.().catch(()=>{});
-if('serviceWorker'in navigator&&(location.hostname.endsWith('.github.io')||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator&&(location.hostname.endsWith('.github.io')||location.hostname==='localhost')){
+ /* a new version is used at once, but only from the quiet home screen, never during an emergency or an edit */
+ const had=navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&U.at==='home'&&!sheet.open)location.reload()});
+ navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
 }
