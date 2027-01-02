@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';img-src 'self' blob: data:;media-src 'self' blob:;style-src 'self' 'unsafe-inline';object-src 'none';base-uri 'none';form-action 'none'">
+<title>SafeSpace</title>
+<meta name="claude:search" content="A Hebrew and English home shelter planner. Measure rooms with the phone or draw them, mark walls, doors and windows, rank spaces by official guidance, keep an emergency plan that opens offline, and explore an experimental threat direction layer on a floor plan. Also: safe room planner, evacuation plan.">
+<meta name="description" content="תוכנית מיגון לבית: מדידת חדרים, סדר עדיפות לפי ההנחיות ומצב חירום ללא אינטרנט">
+<meta name="theme-color" content="#00643c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SafeSpace">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app"><noscript>SafeSpace needs JavaScript.</noscript></div>
+<dialog id="sheet"></dialog>
+<div id="toast" role="status"></div>
+<script src="geo.js"></script>
+<script src="direction.js"></script>
+<script src="safety.js"></script>
+<script src="ui.js"></script>
+<script src="measure.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,573 @@
+{
+ "schema": 1,
+ "version": "2027-01-02",
+ "sources": {
+  "g26": {
+   "name": {
+    "he": "פיקוד העורף, מדיניות התגוננות, נספח ג׳",
+    "en": "Home Front Command defence policy, appendix C"
+   },
+   "url": "https://www.gov.il/BlobFolder/guide/emergencyguidelines/en/.14.6.2026.pdf",
+   "date": "2026-06-14",
+   "until": "2026-06-15",
+   "checked": "2027-01-02",
+   "note": {
+    "he": "מסמך שהיה בתוקף יומיים. לא נמצאה גרסה מאוחרת ממנו. הציטוטים הושוו למסמך המקורי.",
+    "en": "This document was valid for two days. No later version was found. The quotes were compared with the original."
+   }
+  },
+  "idf21": {
+   "name": {
+    "he": "אתר צה״ל, פיקוד העורף: בחירת מרחב מוגן",
+    "en": "IDF site, Home Front Command: choosing a protective space"
+   },
+   "url": "https://www.idf.il/en/mini-sites/home-front-command/choosing-a-protective-space/",
+   "date": "2021-05-12",
+   "checked": "2027-01-02",
+   "note": {
+    "he": "מקור ישן. משמש רק היכן שהמסמך מ-2026 לא מפרט. נוסח הציטוטים עוד לא הושווה לעמוד המקורי.",
+    "en": "An older source, used only where the 2026 document is silent. The quotes have not been compared with the original page yet."
+   }
+  },
+  "leaflet": {
+   "name": {
+    "he": "עלון פיקוד העורף: הכנת המשפחה, באנגלית",
+    "en": "Home Front Command leaflet: my family's preparations"
+   },
+   "url": "https://mfa.bg/upload/45281/Home_Front_Command_Preparedness_Information%20(1).pdf",
+   "date": "undated",
+   "checked": "2027-01-02",
+   "note": {
+    "he": "עלון ללא תאריך, מעותק באתר משרד החוץ של בולגריה. נוסח הציטוטים עוד לא הושווה למקור.",
+    "en": "Undated leaflet, from a copy on the Bulgarian foreign ministry site. The quotes have not been compared with the original yet."
+   }
+  }
+ },
+ "order": [
+  {
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "הבחירה המועדפת: ממ״ד, ממ״ק או מקלט משותף בבניין",
+    "en": "Preferred choice: mamad, mamak or a shared shelter in the building"
+   },
+   "quote": "ממ\"ד (מרחב מוגן דירתי), ממ\"ק (מרחב מוגן קומתי) או מקלט משותף בבניין הם הבחירה המועדפת."
+  },
+  {
+   "kinds": [
+    "public"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "מקלט ציבורי, מרחב מוגן תקני במוסד, או מחסה שאישר פיקוד העורף",
+    "en": "Public shelter, standard protected space in an institution, or an approved public refuge"
+   },
+   "quote": "מקלט ציבורי, מרחב מוגן תקני במוסד חינוכי או במתקן של הרשות (כמו מתנ\"ס), או מחסה ציבורי שאושר על ידי פיקוד העורף"
+  },
+  {
+   "kinds": [
+    "stairs"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "אם אין מרחב מוגן קרוב: חדר מדרגות פנימי",
+    "en": "If no protected space is near: an internal stairwell"
+   },
+   "quote": "חדר מדרגות פנימי (ללא חלונות וקירות חיצוניים)"
+  },
+  {
+   "kinds": [
+    "inner"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "אם אין מרחב מוגן קרוב: חלל פנימי",
+    "en": "If no protected space is near: an inner space"
+   },
+   "quote": "חלל פנימי שמוקף בכמה שיותר קירות ועם כמה שפחות חלונות ופתחים"
+  },
+  {
+   "kinds": [
+    "plain"
+   ],
+   "source": null,
+   "text": {
+    "he": "חדר רגיל אינו מופיע בסדר העדיפות הרשמי",
+    "en": "An ordinary room is not part of the official order"
+   }
+  }
+ ],
+ "rules": [
+  {
+   "id": "stairs-high",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "if": [
+    {
+     "fact": "floors",
+     "op": "above",
+     "value": 3
+    }
+   ],
+   "need": {
+    "fact": "above",
+    "op": "min",
+    "value": 2
+   },
+   "source": "g26",
+   "text": {
+    "he": "בבניין מעל שלוש קומות צריך לפחות שתי קומות מעל גרם המדרגות",
+    "en": "Above three floors, at least two floors must be above you"
+   },
+   "quote": "בבניין מעל שלוש קומות – יש לשהות בגרם מדרגות שיש מעליו שתי קומות לפחות."
+  },
+  {
+   "id": "stairs-low",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "if": [
+    {
+     "fact": "floors",
+     "op": "below",
+     "value": 3
+    }
+   ],
+   "need": {
+    "fact": "middle",
+    "op": "is",
+    "value": true
+   },
+   "source": "g26",
+   "text": {
+    "he": "בבניין מתחת לשלוש קומות שוהים בקומה האמצעית",
+    "en": "Below three floors, stay on the middle floor"
+   },
+   "quote": "בבניין מתחת לשלוש קומות – יש לשהות בגרם המדרגות של הקומה האמצעית."
+  },
+  {
+   "id": "stairs-three",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "if": [
+    {
+     "fact": "floors",
+     "op": "is",
+     "value": 3
+    }
+   ],
+   "need": {
+    "fact": "middle",
+    "op": "is",
+    "value": true
+   },
+   "source": "idf21",
+   "text": {
+    "he": "בבניין של שלוש קומות שוהים בקומה האמצעית",
+    "en": "In a three-floor building, stay on the middle floor"
+   },
+   "quote": "the most protected stairwell is the middle floor (the second floor)."
+  },
+  {
+   "id": "stairs-entrance",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "need": {
+    "fact": "entrance",
+    "op": "is",
+    "value": false
+   },
+   "source": "g26",
+   "text": {
+    "he": "לא בקומת הכניסה",
+    "en": "Not on the entrance floor"
+   },
+   "quote": "אין לשהות בקומת הכניסה."
+  },
+  {
+   "id": "stairs-windows",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "need": {
+    "fact": "windows",
+    "op": "is",
+    "value": 0
+   },
+   "source": "g26",
+   "text": {
+    "he": "חדר מדרגות ללא חלונות",
+    "en": "A stairwell without windows"
+   },
+   "quote": "חדר מדרגות פנימי (ללא חלונות וקירות חיצוניים)"
+  },
+  {
+   "id": "stairs-outer",
+   "level": "must",
+   "kinds": [
+    "stairs"
+   ],
+   "need": {
+    "fact": "outer",
+    "op": "is",
+    "value": 0
+   },
+   "source": "g26",
+   "text": {
+    "he": "חדר מדרגות ללא קירות חיצוניים",
+    "en": "A stairwell without outer walls"
+   },
+   "quote": "חדר מדרגות פנימי (ללא חלונות וקירות חיצוניים)"
+  },
+  {
+   "id": "inner-outer",
+   "level": "prefer",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "need": {
+    "fact": "outer",
+    "op": "is",
+    "value": 0
+   },
+   "source": "idf21",
+   "text": {
+    "he": "כמה שפחות קירות חיצוניים",
+    "en": "As few outer walls as possible"
+   },
+   "quote": "choose an internal room with as few external walls, windows and openings as possible."
+  },
+  {
+   "id": "inner-windows",
+   "level": "prefer",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "need": {
+    "fact": "windows",
+    "op": "is",
+    "value": 0
+   },
+   "source": "g26",
+   "text": {
+    "he": "כמה שפחות חלונות ופתחים",
+    "en": "As few windows and openings as possible"
+   },
+   "quote": "חלל פנימי שמוקף בכמה שיותר קירות ועם כמה שפחות חלונות ופתחים"
+  },
+  {
+   "id": "inner-shatter",
+   "level": "must",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "need": {
+    "fact": "shatter",
+    "op": "is",
+    "value": false
+   },
+   "source": "g26",
+   "text": {
+    "he": "בלי קרמיקה, חרסינה או זכוכית שעלולות להתנפץ",
+    "en": "No ceramic, porcelain or glass that could shatter"
+   },
+   "quote": "יש לוודא שאין בחלל קרמיקה, חרסינה או זכוכיות שעלולות להתנפץ."
+  },
+  {
+   "id": "inner-wet",
+   "level": "must",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "need": {
+    "fact": "wet",
+    "op": "is",
+    "value": false
+   },
+   "source": "idf21",
+   "text": {
+    "he": "לא חדר רחצה או שירותים",
+    "en": "Not a bathroom or washroom"
+   },
+   "quote": "Do not choose washrooms or bathrooms, and avoid ceramics, porcelains and glass, which may shatter."
+  },
+  {
+   "id": "light",
+   "level": "must",
+   "kinds": [
+    "stairs",
+    "inner",
+    "plain"
+   ],
+   "need": {
+    "fact": "light",
+    "op": "is",
+    "value": false
+   },
+   "source": "g26",
+   "text": {
+    "he": "לא במבנה קל, קרוואן, גבס או עץ. ממבנה כזה יוצאים בהתרעה",
+    "en": "Not in a light structure, caravan, drywall or wood building. Leave it on an alert"
+   },
+   "quote": "במבנה בבנייה קלה, מבנה יביל, קרוואן ומבנה מגבס או מעץ – בקבלת התרעה יש לצאת מהמבנה ולהיכנס למרחב מוגן מיטבי..."
+  }
+ ],
+ "position": [
+  {
+   "id": "p-inner",
+   "test": "inner",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "צמוד לקיר פנימי",
+    "en": "Against an inner wall"
+   },
+   "quote": "יש לשבת צמוד לקיר פנימי, מתחת לקו חלונות ולא מול הדלת."
+  },
+  {
+   "id": "p-below",
+   "test": "below",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "מתחת לקו החלונות",
+    "en": "Below the window line"
+   },
+   "quote": "יש לשבת צמוד לקיר פנימי, מתחת לקו חלונות ולא מול הדלת."
+  },
+  {
+   "id": "p-door",
+   "test": "door",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "לא מול הדלת",
+    "en": "Not facing the door"
+   },
+   "quote": "יש לשבת צמוד לקיר פנימי, מתחת לקו חלונות ולא מול הדלת."
+  },
+  {
+   "id": "s-inner",
+   "test": "inner",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared",
+    "public"
+   ],
+   "source": "leaflet",
+   "text": {
+    "he": "על הרצפה, צמוד לקיר פנימי",
+    "en": "On the floor, against an inner wall"
+   },
+   "quote": "In the protected space, sit on the floor, below window level, against an inner wall, but not opposite a window."
+  },
+  {
+   "id": "s-below",
+   "test": "below",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared",
+    "public"
+   ],
+   "source": "leaflet",
+   "text": {
+    "he": "מתחת לגובה החלון",
+    "en": "Below window level"
+   },
+   "quote": "In the protected space, sit on the floor, below window level, against an inner wall, but not opposite a window."
+  },
+  {
+   "id": "s-window",
+   "test": "window",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared",
+    "public"
+   ],
+   "source": "leaflet",
+   "text": {
+    "he": "לא מול חלון",
+    "en": "Not opposite a window"
+   },
+   "quote": "In the protected space, sit on the floor, below window level, against an inner wall, but not opposite a window."
+  }
+ ],
+ "actions": [
+  {
+   "id": "a-door",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "לסגור היטב את הדלת ולסובב את הידית 90 מעלות",
+    "en": "Close the door firmly and turn the handle 90 degrees"
+   },
+   "quote": "יש לסגור את הדלת היטב ולסובב את הידית ב- 90 מעלות"
+  },
+  {
+   "id": "a-window",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "לוודא שחלון הפלדה וחלון הזכוכית סגורים",
+    "en": "Check that the steel shutter and the glass window are closed"
+   },
+   "quote": "ולוודא שחלון הפלדה החיצוני וחלון הזכוכית הפנימי סגורים"
+  },
+  {
+   "id": "a-public",
+   "kinds": [
+    "public"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "להיכנס פנימה ולא להישאר ברחבת הכניסה",
+    "en": "Go inside and do not stay in the entrance area"
+   },
+   "quote": "אין להימצא ברחבת הכניסה לבניין, מכוון שקיים סיכון לרסיסים והדף"
+  },
+  {
+   "id": "a-stairs",
+   "kinds": [
+    "stairs"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "לשהות על גרם המדרגות, לא בחלל הקומה",
+    "en": "Stay on the stairs, not in the floor lobby"
+   },
+   "quote": "יש לשהות בגרם המדרגות ולא בחלל הקומה."
+  },
+  {
+   "id": "a-inner",
+   "kinds": [
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "לשבת צמוד לקיר פנימי, מתחת לקו החלונות ולא מול הדלת",
+    "en": "Sit against an inner wall, below the window line, not facing the door"
+   },
+   "quote": "יש לשבת צמוד לקיר פנימי, מתחת לקו חלונות ולא מול הדלת."
+  },
+  {
+   "id": "a-stay",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared",
+    "public",
+    "stairs",
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "להישאר עד הנחיה מפורשת של פיקוד העורף",
+    "en": "Stay until the Home Front Command says you may leave"
+   },
+   "quote": "יש להישאר במרחב המוגן המיטבי עד להנחיה מפורשת מטעם פיקוד העורף."
+  }
+ ],
+ "prepare": [
+  {
+   "id": "r-glass",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "אם יש חלון זכוכית דו-כנפי: להסיר מראש את הכנפיים ולהניח אותן מחוץ לחדר",
+    "en": "If there is a double-leaf glass window: remove the leaves in advance and keep them outside the room"
+   },
+   "quote": "אם מותקן חלון זכוכית דו-כנפי – יש להסיר את הכנפיים מראש ולמקם אותן מחוץ לחדר"
+  },
+  {
+   "id": "r-kit",
+   "kinds": [
+    "mamad",
+    "mamak",
+    "shared",
+    "public",
+    "stairs",
+    "inner",
+    "plain"
+   ],
+   "source": "g26",
+   "text": {
+    "he": "מים ומזון ללא קירור לשלושה ימים לפחות, תאורה, ערכת עזרה ראשונה, תרופות, רדיו ומטענים",
+    "en": "Water and unrefrigerated food for at least three days, lighting, first aid kit, medicines, radio and chargers"
+   }
+  }
+ ],
+ "away": [
+  {
+   "id": "w-building",
+   "where": "building",
+   "source": "g26",
+   "text": {
+    "he": "להיכנס לממ״ד, ממ״ק, מקלט, חדר מדרגות פנימי או חלל פנימי בבניין",
+    "en": "Enter a mamad, mamak, shelter, internal stairwell or inner space in the building"
+   },
+   "quote": "יש להיכנס לממ\"ד (מרחב מוגן דירתי), ממ\"ק (מרחב מוגן קומתי), ממ\"מ (מרחב מוגן מוסדי...), מקלט, מחסה ציבורי, חדר מדרגות פנימי או חלל פנימי בתוך המבנה."
+  },
+  {
+   "id": "w-out",
+   "where": "out",
+   "source": "g26",
+   "text": {
+    "he": "להיכנס למיגון המיטבי הקרוב. אם אי אפשר, לשכב על הקרקע ולהגן על הראש עם הידיים",
+    "en": "Enter the best protection nearby. If you cannot, lie on the ground and protect your head with your hands"
+   },
+   "quote": "יש להיכנס למיגון המיטבי בקרבתכם. אם לא ניתן, יש לשכב על הקרקע ולהגן על הראש עם הידיים."
+  },
+  {
+   "id": "w-car",
+   "where": "car",
+   "source": "g26",
+   "text": {
+    "he": "לעצור בצד, לצאת ולהיכנס למרחב המוגן הקרוב. אם אי אפשר, להתרחק מהרכב מעבר לשולי הדרך, לשכב ולהגן על הראש. רק אם אי אפשר לצאת: לפתוח חלונות ולהתכופף מתחת לקו החלונות",
+    "en": "Stop at the roadside, get out and enter the nearest protected space. If you cannot, move away from the car beyond the shoulder, lie down and protect your head. Only if you cannot get out: open the windows and crouch below the window line"
+   },
+   "quote": "יש לעצור בצד הדרך, לצאת מהרכב ולהיכנס למרחב המוגן המיטבי הקרוב ביותר."
+  }
+ ]
+}
